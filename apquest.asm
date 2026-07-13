@@ -1,0 +1,115 @@
+#include "includes/ti84pce.inc"
+
+ .assume ADL=1
+ .org userMem-2
+ .db tExtTok,tAsm84CeCmp
+
+  ; Disable normal operation
+  call _RunIndicOff
+  di
+
+load_palette:
+  ld   de,mpLcdPalette + 2
+  ld   hl,palette
+  ld   bc,paletteSize * 2
+  ldir
+
+  ; default gray color at end
+  ld   de,mpLcdPalette + 510
+  ld   hl,bgColor
+  ldi
+  ldi
+
+  call _boot_ClearVRAM ; fill screen with background
+  ld   a,lcdBpp8
+  ld   (mpLcdCtrl),a ; enable 8bpp mode
+
+draw_tiles:
+  ld   de,$0000
+  ld   hl,tiles
+  add  hl,de
+draw_tile:
+  push hl
+  push de
+  ld   b,(hl)
+  ex   de,hl
+  call draw_sprite
+  pop  de
+  pop  hl
+  inc  hl
+  inc  d
+  ld   a,d
+  cp   a,11
+  jr   nz,draw_tile
+
+  ld   d,0
+  inc  e
+  ld   a,e
+  cp   a,11
+  jr   nz,draw_tile
+
+exit_loop:
+  call _GetCSC
+  cp   a,skClear
+  jr   nz,exit_loop
+
+  ; reset screen and return to OS
+  call _ClrScrn
+  ld   a,lcdBpp16
+  ld   (mpLcdCtrl),a
+  call _DrawStatusBar
+  ei
+  ret
+
+draw_sprite:
+  ; b is sprite id, h is tile x pos, l is tile y pos
+  ; all registers destroyed
+
+  ; set screen position
+  ld   d,16
+  ld   e,h
+  mlt  de
+  ld   h,160
+  mlt  hl
+  ; mult by 2 to get 320 width, then by 16 more for tile size
+  add  hl,hl
+  add  hl,hl
+  add  hl,hl
+  add  hl,hl
+  add  hl,hl
+
+  add  hl,de
+
+  ld    de,vRam + (32 * lcdWidth) + 64 ; top-left corner position
+  add   hl,de
+  ex    de,hl
+
+  ld   a,16
+  ld   hl,tilemap
+  ld   c,0
+  add  hl,bc
+draw_loop:
+  ld   bc,16
+  ldir
+  ex   de,hl
+  ld   bc,lcdWidth - 16
+  add  hl,bc
+  ex   de,hl
+  dec  a
+  jr   nz,draw_loop
+  ret
+
+tiles:
+  .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
+  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, grassId, grassId
+  .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
+  .db grassId, chestId, grassId, brickId, grassId, grassId, grassId, brickId, brickId, doorId, brickId
+  .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
+  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, grassId, grassId
+  .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
+  .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
+  .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
+  .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
+  .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
+
+#include "includes/apq_graphics.inc"
