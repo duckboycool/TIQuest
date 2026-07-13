@@ -31,8 +31,22 @@ draw_tiles:
 draw_tile:
   push hl
   push de
-  ld   b,(hl)
+  ld   a,(hl)
+  or   a,a ; relies on grassId being 0
+  ld   b,a
   ex   de,hl
+  jr   z,draw_fg
+  ; draw background tile first for non-grass
+  push bc
+  ld   b,grassId
+  call draw_sprite
+  pop  bc
+  ; implicit exchange of de and hl
+  pop  hl
+  pop  de
+  push de
+  push hl
+draw_fg:
   call draw_sprite
   pop  de
   pop  hl
@@ -84,18 +98,32 @@ draw_sprite:
   add   hl,de
   ex    de,hl
 
-  ld   a,16
   ld   hl,tilemap
   ld   c,0
   add  hl,bc
+  ld   b,16
 draw_loop:
-  ld   bc,16
-  ldir
+  ld   c,16
+pix_loop:
+  ld   a,(hl)
+  or   a,a
+  jr   z,skip_pix
   ex   de,hl
+  ld   (hl),a
+  ex   de,hl
+skip_pix:
+  inc  de
+  inc  hl
+  dec  c
+  jr   nz,pix_loop
+
+  ex   de,hl
+  push bc
   ld   bc,lcdWidth - 16
   add  hl,bc
   ex   de,hl
-  dec  a
+  pop  bc
+  dec  b
   jr   nz,draw_loop
   ret
 
