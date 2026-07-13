@@ -14,8 +14,12 @@ load_palette:
   ld   bc,paletteSize * 2
   ldir
 
+  ; boss arena color
+  ld   de,mpLcdPalette + 508
+  ld   hl,bossColor
+  ldi
+  ldi
   ; default gray color at end
-  ld   de,mpLcdPalette + 510
   ld   hl,bgColor
   ldi
   ldi
@@ -79,6 +83,19 @@ draw_sprite:
   ; b is sprite id, h is tile x pos, l is tile y pos
   ; all registers destroyed
 
+  ; change appearance of grass in boss arena
+  ld   a,b
+  or   a,a
+  jr   nz,outside_boss ; still draw normally if non-grass tile in boss
+  ld   a,h
+  cp   a,8
+  jp   m,outside_boss
+  ld   a,l
+  cp   a,4
+  jp   p,outside_boss
+  ld   b,bossId ; change to boss tile
+
+outside_boss:
   ; set screen position
   ld   d,16
   ld   e,h
