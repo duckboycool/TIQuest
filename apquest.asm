@@ -39,15 +39,17 @@ reset:
 input_loop:
   push hl
   call _GetCSC
+  pop  hl
   cp   a,skClear
   jr   z,exit
 
   cp   a,skDown
   jr   nz,no_down
 
-  pop  de
-  call draw_tile_from_pos
-  ex   de,hl
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
   inc  l
   call check_empty
   jr   nc,moved_down
@@ -63,9 +65,10 @@ no_down:
   cp   a,skLeft
   jr   nz,no_left
 
-  pop  de
-  call draw_tile_from_pos
-  ex   de,hl
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
   dec  h
   call check_empty
   jr   nc,moved_left
@@ -81,9 +84,10 @@ no_left:
   cp   a,skRight
   jr   nz,no_right
 
-  pop  de
-  call draw_tile_from_pos
-  ex   de,hl
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
   inc  h
   call check_empty
   jr   nc,moved_right
@@ -99,9 +103,10 @@ no_right:
   cp   a,skUp
   jr   nz,no_up
 
-  pop  de
-  call draw_tile_from_pos
-  ex   de,hl
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
   dec  l
   call check_empty
   jr   nc,moved_up
@@ -111,14 +116,12 @@ moved_up:
   ld   b,humanUpId
   call draw_sprite
   pop  hl
-  jr   input_loop
+  jp   input_loop
 
 no_up:
-  pop  hl
-  jr   input_loop
+  jp   input_loop
 
 exit:
-  pop  hl
   ; reset screen and return to OS
   call _ClrScrn
   ld   a,lcdBpp16
@@ -234,11 +237,6 @@ get_tile:
   ld   c,d
   add  hl,bc
   ret
-
-draw_tile_from_pos:
-  ; set tile to draw from pos in de
-  ; destroys hl
-  call get_tile
 
 draw_tile:
   ; single tile from tiles, d is x pos, e is y pos
