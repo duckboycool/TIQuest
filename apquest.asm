@@ -28,13 +28,81 @@ load_palette:
   ld   a,lcdBpp8
   ld   (mpLcdCtrl),a ; enable 8bpp mode
 
+reset:
   call draw_tiles
+  ld   hl,$0409 ; player starting pos
+  push hl
+  ld   b,humanDownId
+  call draw_sprite
+  pop  hl
 
-exit_loop:
+input_loop:
+  push hl
   call _GetCSC
   cp   a,skClear
-  jr   nz,exit_loop
+  jr   z,exit
 
+  cp   a,skDown
+  jr   nz,no_down
+
+  pop  de
+  call draw_tile_from_pos
+  ex   de,hl
+  inc  l
+  push hl
+  ld   b,humanDownId
+  call draw_sprite
+  pop  hl
+  jr   input_loop
+
+no_down:
+  cp   a,skLeft
+  jr   nz,no_left
+
+  pop  de
+  call draw_tile_from_pos
+  ex   de,hl
+  dec  h
+  push hl
+  ld   b,humanLeftId
+  call draw_sprite
+  pop  hl
+  jr   input_loop
+
+no_left:
+  cp   a,skRight
+  jr   nz,no_right
+
+  pop  de
+  call draw_tile_from_pos
+  ex   de,hl
+  inc  h
+  push hl
+  ld   b,humanRightId
+  call draw_sprite
+  pop  hl
+  jr   input_loop
+
+no_right:
+  cp   a,skUp
+  jr   nz,no_up
+
+  pop  de
+  call draw_tile_from_pos
+  ex   de,hl
+  dec  l
+  push hl
+  ld   b,humanUpId
+  call draw_sprite
+  pop  hl
+  jr   input_loop
+
+no_up:
+  pop  hl
+  jr   input_loop
+
+exit:
+  pop  hl
   ; reset screen and return to OS
   call _ClrScrn
   ld   a,lcdBpp16
@@ -43,6 +111,7 @@ exit_loop:
   ei
   ret
 
+; routines
 draw_sprite:
   ; b is sprite id, h is tile x pos, l is tile y pos
   ; all registers destroyed
@@ -108,6 +177,19 @@ skip_pix:
   jr   nz,draw_loop
   ret
 
+draw_tile_from_pos:
+  ; set tile to draw from pos in de
+  ; destroys hl
+  ld   hl,$0b00 ; load in 11
+  ld   l,e
+  mlt  hl
+  ; the order this is done in somehow can break things?
+  ld   bc,tiles
+  add  hl,bc
+  ld   bc,0
+  ld   c,d
+  add  hl,bc
+
 draw_tile:
   ; single tile from tiles, d is x pos, e is y pos
   ; preserves hl and de
@@ -138,7 +220,6 @@ draw_tiles:
   ; all registers destoryed
   ld   de,$0000
   ld   hl,tiles
-  add  hl,de
 tiles_loop:
   call draw_tile
   inc  hl
@@ -164,7 +245,7 @@ tiles:
   .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
-  .db grassId, chestId, grassId, grassId, humanDownId, grassId, treeId, grassId, chestId, chestId, grassId
+  .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
 
 #include "includes/apq_graphics.inc"
