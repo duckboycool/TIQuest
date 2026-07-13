@@ -28,43 +28,7 @@ load_palette:
   ld   a,lcdBpp8
   ld   (mpLcdCtrl),a ; enable 8bpp mode
 
-draw_tiles:
-  ld   de,$0000
-  ld   hl,tiles
-  add  hl,de
-draw_tile:
-  push hl
-  push de
-  ld   a,(hl)
-  or   a,a ; relies on grassId being 0
-  ld   b,a
-  ex   de,hl
-  jr   z,draw_fg
-  ; draw background tile first for non-grass
-  push bc
-  ld   b,grassId
-  call draw_sprite
-  pop  bc
-  ; implicit exchange of de and hl
-  pop  hl
-  pop  de
-  push de
-  push hl
-draw_fg:
-  call draw_sprite
-  pop  de
-  pop  hl
-  inc  hl
-  inc  d
-  ld   a,d
-  cp   a,11
-  jr   nz,draw_tile
-
-  ld   d,0
-  inc  e
-  ld   a,e
-  cp   a,11
-  jr   nz,draw_tile
+  call draw_tiles
 
 exit_loop:
   call _GetCSC
@@ -142,6 +106,52 @@ skip_pix:
   pop  bc
   dec  b
   jr   nz,draw_loop
+  ret
+
+draw_tile:
+  ; single tile from tiles, d is x pos, e is y pos
+  ; preserves hl and de
+  push hl
+  push de
+  ld   a,(hl)
+  or   a,a ; relies on grassId being 0
+  ld   b,a
+  ex   de,hl
+  jr   z,draw_fg
+  ; draw background tile first for non-grass
+  push bc
+  ld   b,grassId
+  call draw_sprite
+  pop  bc
+  ; implicit exchange of de and hl
+  pop  hl
+  pop  de
+  push de
+  push hl
+draw_fg:
+  call draw_sprite
+  pop  de
+  pop  hl
+  ret
+
+draw_tiles:
+  ; all registers destoryed
+  ld   de,$0000
+  ld   hl,tiles
+  add  hl,de
+tiles_loop:
+  call draw_tile
+  inc  hl
+  inc  d
+  ld   a,d
+  cp   a,11
+  jr   nz,tiles_loop
+
+  ld   d,0
+  inc  e
+  ld   a,e
+  cp   a,11
+  jr   nz,tiles_loop
   ret
 
 tiles:
