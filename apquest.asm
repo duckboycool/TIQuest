@@ -146,11 +146,11 @@ skip_pix:
 
 tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, grassId, grassId
+  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss2EasyId, grassId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, chestId, grassId, brickId, grassId, grassId, grassId, brickId, brickId, doorId, brickId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, grassId, grassId
+  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy1Id, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
