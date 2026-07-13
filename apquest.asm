@@ -49,6 +49,10 @@ input_loop:
   call draw_tile_from_pos
   ex   de,hl
   inc  l
+  call check_empty
+  jr   nc,moved_down
+  dec  l
+moved_down:
   push hl
   ld   b,humanDownId
   call draw_sprite
@@ -63,6 +67,10 @@ no_down:
   call draw_tile_from_pos
   ex   de,hl
   dec  h
+  call check_empty
+  jr   nc,moved_left
+  inc  h
+moved_left:
   push hl
   ld   b,humanLeftId
   call draw_sprite
@@ -77,6 +85,10 @@ no_left:
   call draw_tile_from_pos
   ex   de,hl
   inc  h
+  call check_empty
+  jr   nc,moved_right
+  dec  h
+moved_right:
   push hl
   ld   b,humanRightId
   call draw_sprite
@@ -91,6 +103,10 @@ no_right:
   call draw_tile_from_pos
   ex   de,hl
   dec  l
+  call check_empty
+  jr   nc,moved_up
+  inc  l
+moved_up:
   push hl
   ld   b,humanUpId
   call draw_sprite
@@ -112,6 +128,34 @@ exit:
   ret
 
 ; routines
+check_empty:
+  ; indicates whether a movement is successful by the state of the carry flag (faild on carry set)
+  ; destroys the a register, preserves hl
+  jp   m,failed_move ; if decrement overflowed, then out of bounds
+
+  ld   a,h
+  cp   11
+  jp   p,failed_move ; right of board
+
+  ld   a,l
+  cp   11
+  jp   p,failed_move ; below board
+
+  ex   de,hl
+  call get_tile
+  ld   a,(hl)
+  ex   de,hl
+  or   a,a
+  jr   nz,failed_move
+
+  scf ; maybe a better way to signal than setting and then having to complement carry
+  ccf
+  ret
+
+failed_move:
+  scf
+  ret
+
 draw_sprite:
   ; b is sprite id, h is tile x pos, l is tile y pos
   ; all registers destroyed
@@ -177,9 +221,9 @@ skip_pix:
   jr   nz,draw_loop
   ret
 
-draw_tile_from_pos:
-  ; set tile to draw from pos in de
-  ; destroys hl
+get_tile:
+  ; set hl to tile pointer from position in de
+  ; preserves de
   ld   hl,$0b00 ; load in 11
   ld   l,e
   mlt  hl
@@ -189,6 +233,12 @@ draw_tile_from_pos:
   ld   bc,0
   ld   c,d
   add  hl,bc
+  ret
+
+draw_tile_from_pos:
+  ; set tile to draw from pos in de
+  ; destroys hl
+  call get_tile
 
 draw_tile:
   ; single tile from tiles, d is x pos, e is y pos
