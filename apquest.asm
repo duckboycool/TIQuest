@@ -35,6 +35,7 @@ reset:
   ld   b,humanDownId
   call draw_sprite
   pop  hl
+  ld   c,0 ; facing down to start
 
 input_loop:
   push hl
@@ -43,6 +44,41 @@ input_loop:
   cp   a,skClear
   jr   z,exit
 
+  cp   a,skMode
+  jr   nz,no_interact
+
+  push hl
+  ld   a,c
+  or   a,a
+  jr   nz,not_down
+
+  inc  l
+  call try_interact
+
+not_down:
+  dec  a
+  jr   nz,not_left
+
+  dec  h
+  call try_interact
+
+not_left:
+  dec a
+  jr   nz,not_right
+
+  inc  h
+  call try_interact
+
+not_right
+  ; assume direction is up otherwise
+  dec  l
+  call try_interact
+
+end_interact:
+  pop  hl
+  jr   input_loop
+
+no_interact:
   call try_movement
   jr   input_loop
 
@@ -60,6 +96,12 @@ check_empty:
   ; indicates whether a movement is successful by the state of the carry flag (failed on carry clear)
   ; expects current position to have just been incremented or decremented before call
   ; destroys the a register, preserves hl
+  ld   b,2 ; sentinel for completing fully
+  jr   check_body
+check_inbounds:
+  ; alt entry point for only checking bounds but not if an object is present
+  ld   b,1
+check_body:
   jp   m,failed_move ; if decrement overflowed, then out of bounds
 
   ld   a,h
@@ -69,6 +111,10 @@ check_empty:
   ld   a,l
   cp   11
   jr   nc,failed_move ; below board
+
+  dec  b
+  scf
+  ret  z
 
   ex   de,hl
   call get_tile
@@ -103,6 +149,7 @@ moved_down:
   ld   b,humanDownId
   call draw_sprite
   pop  hl
+  ld   c,0
   ret
 
 no_down:
@@ -122,6 +169,7 @@ moved_left:
   ld   b,humanLeftId
   call draw_sprite
   pop  hl
+  ld   c,1
   ret
 
 no_left:
@@ -141,6 +189,7 @@ moved_right:
   ld   b,humanRightId
   call draw_sprite
   pop  hl
+  ld   c,2
   ret
 
 no_right:
@@ -160,8 +209,43 @@ moved_up:
   ld   b,humanUpId
   call draw_sprite
   pop  hl
+  ld   c,3
 
 no_up:
+  ret
+
+try_interact:
+  ; try to interact with the tile in position de
+  ; moves hl to de, other registers destroyed
+  call check_inbounds ; ensure interacted tile is in bounds, otherwise phantom objects may be interacted with
+  ex   de,hl
+  ret  nc
+
+  call get_tile
+  ld   a,(hl)
+
+  ; TODO: get actual item contents
+  cp   a,chestId
+  jr   nz,not_chest
+
+  ld   (hl),keyId
+  call draw_tile
+  ret
+
+not_chest:
+  cp   a,unpressedId
+  jr   nz,not_button
+
+  ld   (hl),pressedId
+  call draw_tile
+  ld   hl,doorLoc
+  ld   (hl),grassId
+  ld   b,grassId
+  ld   hl,doorPos
+  call draw_sprite
+  ret
+
+not_button:
   ret
 
 draw_sprite:
@@ -300,5 +384,8 @@ tiles:
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
   .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
+
+doorLoc equ tiles + 42
+doorPos equ $0903
 
 #include "includes/apq_graphics.inc"
