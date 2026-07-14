@@ -31,6 +31,8 @@ palette:
   .db %11110111, %11011110 ; sword gray
   .db %00001011, %01110000 ; heart red
 
+bg_line: .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
 tilemap:
 
 grassId equ 0

@@ -34,6 +34,7 @@ reset:
   push hl
   ld   b,humanDownId
   call draw_sprite
+  call draw_items
   pop  hl
   ld   c,0 ; facing down to start
 
@@ -314,7 +315,6 @@ collect_item:
   ; process item in a
   ; preserves de and hl
   push hl
-  ld   hl,1
   cp   a,keyId
   jr   nz,not_key
 
@@ -325,26 +325,29 @@ not_key:
   cp   a,swordId
   jr   nz,not_sword
 
-  ld   (has_sword),hl
+  ld   a,1
+  ld   (has_sword),a
   jr   item_exit
 
 not_sword:
   cp   a,shieldId
   jr   nz,not_shield
 
-  ld   (has_shield),hl
+  ld   a,1
+  ld   (has_shield),a
   jr   item_exit
 
 not_shield:
   cp   a,hammerId
   jr   nz,not_hammer
 
-  ld   (has_hammer),hl
+  ld   a,1
+  ld   (has_hammer),a
   jr   item_exit
 
 not_hammer:
   cp   a,fullHeartId
-  jr   not_health
+  jr   nz,not_health
 
   ld   hl,hearts
   inc  (hl)
@@ -352,12 +355,15 @@ not_hammer:
 
 not_health:
   cp   a,confettiId
-  jr   item_exit
+  jr   nz,item_exit
 
   ld   hl,confetti_cannons
   inc  (hl)
 
 item_exit:
+  push de
+  call draw_items
+  pop  de
   pop  hl
   ret
 
@@ -511,7 +517,7 @@ outside_boss:
 
   add  hl,de
 
-  ld    de,vRam + (32 * lcdWidth) + 64 ; top-left corner position
+  ld    de,areaStart
   add   hl,de
   ex    de,hl
 
@@ -604,6 +610,42 @@ tiles_loop:
   jr   nz,tiles_loop
   ret
 
+draw_items:
+  ; clear items area
+  ; destroys all registers
+  ld   de,areaStart + (11 * 16)
+  ld   a,11 * 16
+draw_line:
+  ld   bc,16
+  ld   hl,bg_line
+  ldir
+
+  ex   de,hl
+  ld   bc,lcdWidth - 16
+  add  hl,bc
+  ex   de,hl
+  dec  a
+  jr   nz,draw_line
+
+  ld   hl,$0b00 ; top heart position
+  ld   a,(hearts)
+  cp   4
+  jr   c,hearts_loop
+  ld   a,3 ; cap displayed hearts at 3
+
+hearts_loop:
+  push hl
+  push af
+  ld   b,fullHeartId
+  call draw_sprite
+  pop  af
+  pop  hl
+  inc  l
+  dec  a
+  jr   nz,hearts_loop
+
+  ret
+
 tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss5Id, grassId
@@ -616,6 +658,8 @@ tiles:
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
   .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
+
+areaStart equ vRam + (32 * lcdWidth) + 64
 
 ; inventory
 has_key: .db 0
