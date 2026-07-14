@@ -310,13 +310,64 @@ missing_drop:
   ld   a,grassId
   ret
 
+collect_item:
+  ; process item in a
+  ; preserves de and hl
+  push hl
+  ld   hl,1
+  cp   a,keyId
+  jr   nz,not_key
+
+  ld   (has_key),hl
+  jr   item_exit
+
+not_key:
+  cp   a,swordId
+  jr   nz,not_sword
+
+  ld   (has_sword),hl
+  jr   item_exit
+
+not_sword:
+  cp   a,shieldId
+  jr   nz,not_shield
+
+  ld   (has_shield),hl
+  jr   item_exit
+
+not_shield:
+  cp   a,hammerId
+  jr   nz,not_hammer
+
+  ld   (has_hammer),hl
+  jr   item_exit
+
+not_hammer:
+  cp   a,fullHeartId
+  jr   not_health
+
+  ld   hl,hearts
+  inc  (hl)
+  jr   item_exit
+
+not_health:
+  cp   a,confettiId
+  jr   item_exit
+
+  ld   hl,confetti_cannons
+  inc  (hl)
+
+item_exit:
+  pop  hl
+  ret
+
 try_interact:
   ; try to interact with the tile in position hl
-  ; moves hl to de, other registers destroyed
+  ; all registers destroyed
   call check_inbounds ; ensure interacted tile is in bounds, otherwise phantom objects may be interacted with
-  ex   de,hl
   ret  nc
 
+  ex   de,hl
   call get_tile
   ld   a,(hl)
 
@@ -340,6 +391,69 @@ not_drop:
   ret
 
 not_enemy:
+  cp   a,boss1Id
+  jr   nz,not_boss_kill
+
+  ; victory
+  ld   (hl),grassId
+  call draw_tile
+  ret
+
+not_boss_kill:
+  jr   c,not_regular_boss
+  cp   a,boss2EasyId ; assumes easy is just past last boss id
+  jr   nc,not_regular_boss
+
+  dec  a
+  ld   (hl),a
+  call draw_tile
+  ret
+
+not_regular_boss:
+  jr   nz,not_boss
+
+  ld   (hl),boss1Id
+  call draw_tile
+  ret
+
+not_boss:
+  cp   a,crackedId
+  jr   nz,not_cracked
+
+  ld   a,(has_hammer)
+  or   a,a
+  ret  z
+  ld   (hl),grassId
+  call draw_tile
+  ld   a,0
+  ld   (has_hammer),a
+  ret
+
+not_cracked:
+  cp   a,treeId
+  jr   nz,not_tree
+
+  ld   a,(has_sword)
+  or   a,a
+  ret  z
+  ld   (hl),grassId
+  call draw_tile
+  ret
+
+not_tree:
+  cp   a,lockId
+  jr   nz,not_lock
+
+  ld   a,(has_key)
+  or   a,a
+  ret  z
+  ld   (hl),grassId
+  call draw_tile
+  ld   a,0
+  ld   (has_key),a
+  ret
+
+not_lock:
   cp   a,unpressedId
   jr   nz,not_button
 
@@ -353,6 +467,16 @@ not_enemy:
   ret
 
 not_button:
+  cp   a,apItemId
+  jr   c,exit_interact
+  cp   a,fullHeartId + 1
+  jr   nc,exit_interact
+
+  ld   (hl),grassId
+  call collect_item
+  call draw_tile
+
+exit_interact:
   ret
 
 draw_sprite:
@@ -492,6 +616,14 @@ tiles:
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
   .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
+
+; inventory
+has_key: .db 0
+has_sword: .db 0
+has_shield: .db 0
+has_hammer: .db 0
+hearts: .db 1
+confetti_cannons: .db 0
 
 ; default items
 top_left_chest: .db fullHeartId
