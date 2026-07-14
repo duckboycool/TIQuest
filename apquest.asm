@@ -43,83 +43,8 @@ input_loop:
   cp   a,skClear
   jr   z,exit
 
-  cp   a,skDown
-  jr   nz,no_down
-
-  push hl
-  ld   b,grassId
-  call draw_sprite
-  pop  hl
-  inc  l
-  call check_empty
-  jr   nc,moved_down
-  dec  l
-moved_down:
-  push hl
-  ld   b,humanDownId
-  call draw_sprite
-  pop  hl
+  call try_movement
   jr   input_loop
-
-no_down:
-  cp   a,skLeft
-  jr   nz,no_left
-
-  push hl
-  ld   b,grassId
-  call draw_sprite
-  pop  hl
-  dec  h
-  call check_empty
-  jr   nc,moved_left
-  inc  h
-moved_left:
-  push hl
-  ld   b,humanLeftId
-  call draw_sprite
-  pop  hl
-  jr   input_loop
-
-no_left:
-  cp   a,skRight
-  jr   nz,no_right
-
-  push hl
-  ld   b,grassId
-  call draw_sprite
-  pop  hl
-  inc  h
-  call check_empty
-  jr   nc,moved_right
-  dec  h
-moved_right:
-  push hl
-  ld   b,humanRightId
-  call draw_sprite
-  pop  hl
-  jr   input_loop
-
-no_right:
-  cp   a,skUp
-  jr   nz,no_up
-
-  push hl
-  ld   b,grassId
-  call draw_sprite
-  pop  hl
-  dec  l
-  call check_empty
-  jr   nc,moved_up
-  inc  l
-moved_up:
-  push hl
-  ld   b,humanUpId
-  call draw_sprite
-  pop  hl
-  jp   input_loop
-
-no_up:
-  jp   input_loop
 
 exit:
   ; reset screen and return to OS
@@ -132,17 +57,18 @@ exit:
 
 ; routines
 check_empty:
-  ; indicates whether a movement is successful by the state of the carry flag (faild on carry set)
+  ; indicates whether a movement is successful by the state of the carry flag (failed on carry clear)
+  ; expects current position to have just been incremented or decremented before call
   ; destroys the a register, preserves hl
   jp   m,failed_move ; if decrement overflowed, then out of bounds
 
   ld   a,h
   cp   11
-  jp   p,failed_move ; right of board
+  jr   nc,failed_move ; right of board
 
   ld   a,l
   cp   11
-  jp   p,failed_move ; below board
+  jr   nc,failed_move ; below board
 
   ex   de,hl
   call get_tile
@@ -151,12 +77,91 @@ check_empty:
   or   a,a
   jr   nz,failed_move
 
+  scf
+  ret
+
+failed_move:
   scf ; maybe a better way to signal than setting and then having to complement carry
   ccf
   ret
 
-failed_move:
-  scf
+try_movement:
+  ; check for movement input and then check if next spot is empty
+  cp   a,skDown
+  jr   nz,no_down
+
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
+  inc  l
+  call check_empty
+  jr   c,moved_down
+  dec  l
+moved_down:
+  push hl
+  ld   b,humanDownId
+  call draw_sprite
+  pop  hl
+  ret
+
+no_down:
+  cp   a,skLeft
+  jr   nz,no_left
+
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
+  dec  h
+  call check_empty
+  jr   c,moved_left
+  inc  h
+moved_left:
+  push hl
+  ld   b,humanLeftId
+  call draw_sprite
+  pop  hl
+  ret
+
+no_left:
+  cp   a,skRight
+  jr   nz,no_right
+
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
+  inc  h
+  call check_empty
+  jr   c,moved_right
+  dec  h
+moved_right:
+  push hl
+  ld   b,humanRightId
+  call draw_sprite
+  pop  hl
+  ret
+
+no_right:
+  cp   a,skUp
+  jr   nz,no_up
+
+  push hl
+  ld   b,grassId
+  call draw_sprite
+  pop  hl
+  dec  l
+  call check_empty
+  jr   c,moved_up
+  inc  l
+moved_up:
+  push hl
+  ld   b,humanUpId
+  call draw_sprite
+  pop  hl
+
+no_up:
   ret
 
 draw_sprite:
@@ -169,10 +174,10 @@ draw_sprite:
   jr   nz,outside_boss ; still draw normally if non-grass tile in boss
   ld   a,h
   cp   a,8
-  jp   m,outside_boss
+  jr   c,outside_boss
   ld   a,l
   cp   a,4
-  jp   p,outside_boss
+  jr   nc,outside_boss
   ld   b,bossId ; change to boss tile
 
 outside_boss:
