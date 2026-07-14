@@ -48,12 +48,14 @@ input_loop:
   jr   nz,no_interact
 
   push hl
+  push bc
   ld   a,c
   or   a,a
   jr   nz,not_down
 
   inc  l
   call try_interact
+  jr   end_interact
 
 not_down:
   dec  a
@@ -61,6 +63,7 @@ not_down:
 
   dec  h
   call try_interact
+  jr   end_interact
 
 not_left:
   dec a
@@ -68,13 +71,16 @@ not_left:
 
   inc  h
   call try_interact
+  jr   end_interact
 
 not_right
   ; assume direction is up otherwise
   dec  l
   call try_interact
+  jr   end_interact
 
 end_interact:
+  pop  bc
   pop  hl
   jr   input_loop
 
@@ -95,7 +101,7 @@ exit:
 check_empty:
   ; indicates whether a movement is successful by the state of the carry flag (failed on carry clear)
   ; expects current position to have just been incremented or decremented before call
-  ; destroys the a register, preserves hl
+  ; destroys the a register, preserves hl and c
   ld   b,2 ; sentinel for completing fully
   jr   check_body
 check_inbounds:
@@ -214,8 +220,98 @@ moved_up:
 no_up:
   ret
 
+get_drop:
+  ; get item dropped in a by the interaction with loc in hl
+
+  ld   bc,topLeftChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_top_left
+  ld   a,l
+  cp   c
+  jr   nz,not_top_left
+
+  ld   a,(top_left_chest)
+  ret
+
+not_top_left:
+  ld   bc,topMiddleChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_top_middle
+  ld   a,l
+  cp   c
+  jr   nz,not_top_middle
+
+  ld   a,(top_middle_chest)
+  ret
+
+not_top_middle:
+  ld   bc,bottomLeftChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_bottom_left
+  ld   a,l
+  cp   c
+  jr   nz,not_bottom_left
+
+  ld   a,(bottom_left_chest)
+  ret
+
+not_bottom_left:
+  ld   bc,bottomLeftExtraChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_bottom_left_extra
+  ld   a,l
+  cp   c
+  jr   nz,not_bottom_left_extra
+
+  ld   a,(bottom_left_extra_chest)
+  ret
+
+not_bottom_left_extra:
+  ld   bc,bottomRightRoomLeftChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_bottom_right_room_left
+  ld   a,l
+  cp   c
+  jr   nz,not_bottom_right_room_left
+
+  ld   a,(bottom_right_room_left_chest)
+  ret
+
+not_bottom_right_room_left:
+  ld   bc,bottomRightRoomRightChestLoc
+  ld   a,h
+  cp   b
+  jr   nz,not_bottom_right_room_right
+  ld   a,l
+  cp   c
+  jr   nz,not_bottom_right_room_right
+
+  ld   a,(bottom_right_room_right_chest)
+  ret
+
+not_bottom_right_room_right:
+  ld   bc,normalEnemyLoc
+  ld   a,h
+  cp   b
+  jr   nz,missing_drop
+  ld   a,l
+  cp   c
+  jr   nz,missing_drop
+
+  ld   a,(normal_enemy)
+  ret
+
+missing_drop:
+  ld   a,grassId
+  ret
+
 try_interact:
-  ; try to interact with the tile in position de
+  ; try to interact with the tile in position hl
   ; moves hl to de, other registers destroyed
   call check_inbounds ; ensure interacted tile is in bounds, otherwise phantom objects may be interacted with
   ex   de,hl
@@ -224,15 +320,26 @@ try_interact:
   call get_tile
   ld   a,(hl)
 
-  ; TODO: get actual item contents
   cp   a,chestId
-  jr   nz,not_chest
+  jr   z,drop
+  cp   a,enemy1Id
+  jr   nz,not_drop
 
-  ld   (hl),keyId
+drop:
+  call get_drop
+  ld   (hl),a
   call draw_tile
   ret
 
-not_chest:
+not_drop:
+  cp   a,enemy2Id
+  jr   nz,not_enemy
+
+  ld   (hl),enemy1Id
+  call draw_tile
+  ret
+
+not_enemy:
   cp   a,unpressedId
   jr   nz,not_button
 
@@ -330,6 +437,7 @@ get_tile:
 draw_tile:
   ; single tile from tiles, d is x pos, e is y pos
   ; preserves hl and de
+  ld   bc,0 ; helps for some reason, I guess upper byte is set?
   push hl
   push de
   ld   a,(hl)
@@ -374,18 +482,35 @@ tiles_loop:
 
 tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss2EasyId, grassId
+  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss5Id, grassId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, chestId, grassId, brickId, grassId, grassId, grassId, brickId, brickId, doorId, brickId
+  .db grassId, chestId, grassId, brickId, brickId, crackedId, brickId, brickId, brickId, doorId, brickId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy1Id, grassId
+  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy2Id, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
+  .db grassId, chestId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
   .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
 
+; default items
+top_left_chest: .db fullHeartId
+top_middle_chest: .db fullHeartId
+bottom_left_chest: .db swordId
+bottom_left_extra_chest: .db confettiId
+bottom_right_room_left_chest: .db shieldId
+bottom_right_room_right_chest: .db hammerId
+normal_enemy: .db keyId
+
 doorLoc equ tiles + 42
 doorPos equ $0903
+
+topLeftChestLoc equ tiles + 34
+topMiddleChestLoc equ tiles + 16
+bottomLeftChestLoc equ tiles + 100
+bottomLeftExtraChestLoc equ tiles + 78
+bottomRightRoomLeftChestLoc equ tiles + 107
+bottomRightRoomRightChestLoc equ tiles + 108
+normalEnemyLoc equ tiles + 64
 
 #include "includes/apq_graphics.inc"
