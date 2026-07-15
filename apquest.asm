@@ -29,6 +29,24 @@ load_palette:
   ld   (mpLcdCtrl),a ; enable 8bpp mode
 
 reset:
+  ; restore enemy and boss if alive
+  ld   a,(normalEnemyLoc)
+  cp   a,enemy1Id
+  jr   nz,restore_boss
+  ld   hl,normalEnemyLoc
+  ld   (hl),enemy2Id
+restore_boss:
+  ld   a,(bossLoc)
+  cp   a,boss1Id
+  jr   c,restore_done
+  cp   a,boss5Id ; boss5 itself and boss2Easy don't need to be restored
+  jr   nc,restore_done
+
+  ld   hl,bossLoc
+  ld   a,(boss_full)
+  ld   (hl),a
+
+restore_done:
   call draw_tiles
   ld   hl,$0409 ; player starting pos
   push hl
@@ -725,6 +743,8 @@ confetti_loop:
 exit_draw_items:
   ret
 
+boss_full: .db boss5Id
+
 tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss5Id, grassId
@@ -759,6 +779,8 @@ normal_enemy: .db keyId
 
 doorLoc equ tiles + 42
 doorPos equ $0903
+
+bossLoc equ tiles + 20
 
 topLeftChestLoc equ tiles + 34
 topMiddleChestLoc equ tiles + 16
