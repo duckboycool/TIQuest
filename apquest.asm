@@ -47,6 +47,11 @@ restore_boss:
   ld   (hl),a
 
 restore_done:
+  ; restore health
+  ld   a,(hearts)
+  add  a,a
+  ld   (player_hp),a
+
   call draw_tiles
   ld   hl,$0409 ; player starting pos
   push hl
@@ -62,6 +67,9 @@ input_loop:
   pop  hl
   cp   a,skClear
   jr   z,exit
+
+  cp   a,skEnter
+  jr   z,reset
 
   cp   a,skMode
   jr   nz,no_interact
@@ -99,8 +107,11 @@ not_right
   jr   end_interact
 
 end_interact:
+  ld   a,(player_hp)
+  cp   a,1
   pop  bc
   pop  hl
+  jp   m,reset ; died
   jr   input_loop
 
 no_interact:
@@ -336,7 +347,7 @@ collect_item:
   cp   a,keyId
   jr   nz,not_key
 
-  ld   (has_key),hl
+  ld   (has_key),a
   jr   item_exit
 
 not_key:
@@ -369,6 +380,9 @@ not_hammer:
 
   ld   hl,hearts
   inc  (hl)
+  ld   hl,player_hp
+  inc  (hl)
+  inc  (hl)
   jr   item_exit
 
 not_health:
@@ -383,6 +397,20 @@ item_exit:
   call draw_items
   pop  de
   pop  hl
+  ret
+
+take_damage:
+  ; remove attack worth of damage from player
+  ; destroys all regisers
+  ld   hl,player_hp
+  dec  (hl)
+  ld   a,(has_shield)
+  or   a,a
+  jr   nz,damage_shielded
+  dec  (hl)
+
+damage_shielded:
+  call draw_items
   ret
 
 try_interact:
@@ -410,11 +438,18 @@ not_drop:
   cp   a,enemy2Id
   jr   nz,not_enemy
 
+  ld   a,(has_sword)
+  or   a,a
+  jr   z,no_hit_enemy
+
   ld   (hl),enemy1Id
   call draw_tile
+no_hit_enemy:
+  call take_damage
   ret
 
 not_enemy:
+  ; boss (and enemy) can't get to 1hp without sword, so no need to check it
   cp   a,boss1Id
   jr   nz,not_boss_kill
 
@@ -428,9 +463,16 @@ not_boss_kill:
   cp   a,boss2EasyId ; assumes easy is just past last boss id
   jr   nc,not_regular_boss
 
-  dec  a
-  ld   (hl),a
+  ld   c,a
+  ld   a,(has_sword)
+  or   a,a
+  jr   z,no_hit_boss
+
+  dec  c
+  ld   (hl),c
   call draw_tile
+no_hit_boss:
+  call take_damage
   ret
 
 not_regular_boss:
@@ -650,6 +692,8 @@ draw_line:
   jr   nz,draw_line
 
   ld   hl,$0b00 ; top heart position
+  ld   a,(player_hp)
+  ld   c,a
   ld   a,(hearts)
   cp   4
   jr   c,hearts_loop
@@ -659,7 +703,17 @@ hearts_loop:
   push hl
   push af
   ld   b,fullHeartId
+  dec  c
+  jr   nz,not_half
+  ld   b,halfHeartId
+not_half:
+  jp   p,heart_type_done
+  ld   b,emptyHeartId
+heart_type_done:
+  push bc
   call draw_sprite
+  pop  bc
+  dec  c
   pop  af
   pop  hl
   inc  l
@@ -759,6 +813,8 @@ tiles:
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
 
 areaStart equ vRam + (32 * lcdWidth) + 64
+
+player_hp: .db 2
 
 ; inventory
 has_key: .db 0
