@@ -433,6 +433,7 @@ not_boss:
   call draw_tile
   ld   a,0
   ld   (has_hammer),a
+  call draw_items
   ret
 
 not_cracked:
@@ -457,6 +458,7 @@ not_tree:
   call draw_tile
   ld   a,0
   ld   (has_key),a
+  call draw_items
   ret
 
 not_lock:
@@ -611,8 +613,10 @@ tiles_loop:
   ret
 
 draw_items:
-  ; clear items area
+  ; draw item display
   ; destroys all registers
+
+  ; clear items area
   ld   de,areaStart + (11 * 16)
   ld   a,11 * 16
 draw_line:
@@ -644,6 +648,81 @@ hearts_loop:
   dec  a
   jr   nz,hearts_loop
 
+  ld   hl,$0b0a ; bottom item position
+  ld   a,(has_key)
+  or   a,a
+  jr   z,draw_sword
+
+  push hl
+  push af
+  ld   b,keyId
+  call draw_sprite
+  pop  af
+  pop  hl
+  dec  l
+
+draw_sword:
+  ld   a,(has_sword)
+  or   a,a
+  jr   z,draw_shield
+
+  push hl
+  push af
+  ld   b,swordId
+  call draw_sprite
+  pop  af
+  pop  hl
+  dec  l
+
+draw_shield:
+  ld   a,(has_shield)
+  or   a,a
+  jr   z,draw_hammer
+
+  push hl
+  push af
+  ld   b,shieldId
+  call draw_sprite
+  pop  af
+  pop  hl
+  dec  l
+
+draw_hammer:
+  ld   a,(has_hammer)
+  or   a,a
+  jr   z,draw_confetti
+
+  push hl
+  push af
+  ld   b,hammerId
+  call draw_sprite
+  pop  af
+  pop  hl
+  dec  l
+
+draw_confetti
+  ld   a,l
+  sub  a,3 ; don't draw above y of 4
+  ld   c,a
+  ld   a,(confetti_cannons)
+  or   a,a
+  jr   z,exit_draw_items ; loop breaks if value is zero
+confetti_loop:
+  push hl
+  push bc
+  push af
+  ld   b,confettiId
+  call draw_sprite
+  pop  af
+  pop  bc
+  pop  hl
+  dec  l
+  dec  a
+  jr   z,exit_draw_items
+  dec  c
+  jr   nz,confetti_loop
+
+exit_draw_items:
   ret
 
 tiles:
