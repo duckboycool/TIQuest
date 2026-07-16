@@ -4,7 +4,7 @@
  .org userMem-2
  .db tExtTok,tAsm84CeCmp
 
-  ; Disable normal operation
+  ; disable normal operation
   call _RunIndicOff
   di
 
@@ -579,9 +579,9 @@ outside_boss:
 
   add  hl,de
 
-  ld    de,areaStart
-  add   hl,de
-  ex    de,hl
+  ld   de,areaStart
+  add  hl,de
+  ex   de,hl
 
   ld   hl,tilemap
   ld   c,0
@@ -772,7 +772,7 @@ draw_hammer:
   pop  hl
   dec  l
 
-draw_confetti
+draw_confetti:
   ld   a,l
   sub  a,3 ; don't draw above y of 4
   ld   c,a
