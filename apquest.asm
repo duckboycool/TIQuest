@@ -68,6 +68,13 @@ input_loop:
   cp   a,skClear
   jr   z,exit
 
+  ; check if in math trap
+  ld   d,a
+  ld   a,(math_operation)
+  cp   a,0
+  ld   a,d
+  jr   nz,math_trap_input
+
   cp   a,skEnter
   jr   z,reset
 
@@ -126,6 +133,9 @@ exit:
   call _DrawStatusBar
   ei
   ret
+
+math_trap_input:
+  jr   input_loop
 
 ; routines
 check_empty:
@@ -389,14 +399,80 @@ not_health:
   cp   a,confettiId
   jr   nz,item_exit
 
-  ld   hl,confetti_cannons
-  inc  (hl)
+  call setup_math
 
 item_exit:
   push de
   call draw_items
   pop  de
   pop  hl
+  ret
+
+setup_math:
+  ; draw screen for math problem
+  ; preserves de
+  push de
+
+  call _boot_ClearVRAM
+  ld   hl,math_operation
+  ld   (hl),symbolAddId
+
+  ld   c,mathTextLen
+  ld   hl,mathTextStartLoc
+  ld   de,math_text
+text_loop:
+  ld   a,(de)
+  or   a,a
+  jr   z,next_tile ; draw nothing for "grass"
+  ld   b,a
+
+  ; I really could probably make better use of other registers, but
+  push hl
+  push bc
+  push de
+  call draw_sprite_plain
+  pop  de
+  pop  bc
+  pop  hl
+
+next_tile:
+  inc  de
+  inc  h
+  dec  c
+  jr   nz,text_loop
+
+  ld   hl,mathOperationLoc
+  ld   b,symbolAddId
+  call draw_sprite_plain
+  ld   hl,mathEqualsLoc
+  ld   b,symbolEqualsId
+  call draw_sprite_plain
+
+  ld   hl,mathVal1Loc
+  ld   de,math_val1
+  ld   a,(de)
+  cp   a,digit0Id
+  ld   b,a
+  call nz,draw_sprite_plain
+  ld   de,mathVal1Loc + 256
+  ld   hl,math_val1 + 1
+  ld   b,(hl)
+  ex   de,hl
+  call draw_sprite_plain
+
+  ld   hl,mathVal2Loc
+  ld   de,math_val2
+  ld   a,(de)
+  cp   a,digit0Id
+  ld   b,a
+  call nz,draw_sprite_plain
+  ld   de,mathVal2Loc + 256
+  ld   hl,math_val2 + 1
+  ld   b,(hl)
+  ex   de,hl
+  call draw_sprite_plain
+
+  pop  de
   ret
 
 take_damage:
@@ -542,7 +618,9 @@ not_button:
 
   ld   (hl),grassId
   call collect_item
-  call draw_tile
+  ld   a,(math_operation) ; don't draw grass over tile if entering math trap
+  or   a,a
+  call z,draw_tile
 
 exit_interact:
   ret
@@ -554,16 +632,18 @@ draw_sprite:
   ; change appearance of grass in boss arena
   ld   a,b
   or   a,a
-  jr   nz,outside_boss ; still draw normally if non-grass tile in boss
+  jr   nz,draw_sprite_plain ; still draw normally if non-grass tile in boss
   ld   a,h
   cp   a,8
-  jr   c,outside_boss
+  jr   c,draw_sprite_plain
   ld   a,l
   cp   a,4
-  jr   nc,outside_boss
+  jr   nc,draw_sprite_plain
   ld   b,bossId ; change to boss tile
 
-outside_boss:
+draw_sprite_plain:
+  ; alt entry point skipping boss tile handling
+
   ; set screen position
   ld   d,16
   ld   e,h
@@ -832,6 +912,22 @@ bottom_left_extra_chest: .db confettiId
 bottom_right_room_left_chest: .db shieldId
 bottom_right_room_right_chest: .db hammerId
 normal_enemy: .db keyId
+
+; math trap state
+math_operation: .db 0
+math_val1: .db digit0Id, digit2Id
+math_val2: .db digit3Id, digit0Id
+math_answer: .db 0, 0
+math_input: .db 0, 0
+
+math_text: .db letterMId, letterAId, letterTId, letterHId, grassId, letterTId, letterIId, letterMId, letterEId
+mathTextLen equ 9
+
+mathTextStartLoc equ $0103
+mathOperationLoc equ $0505
+mathEqualsLoc equ $0306
+mathVal1Loc equ $0205
+mathVal2Loc equ $0705
 
 doorLoc equ tiles + 42
 doorPos equ $0903
