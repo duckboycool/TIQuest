@@ -586,14 +586,22 @@ text_loop:
   dec  c
   jr   nz,text_loop
 
-  ld   hl,mathOperationLoc
-  ld   b,symbolAddId
-  call draw_sprite_plain
   ld   hl,mathEqualsLoc
   ld   b,symbolEqualsId
   call draw_sprite_plain
 
+  ld   hl,mathOperationLoc
+  ld   b,symbolAddId
   ; generate random problem
+  call random
+  bit  0,a
+  push af
+  jr   nz,not_sub
+  ld   b,symbolSubtractId
+
+not_sub:
+  call draw_sprite_plain
+
   ; gen value in d from 1 to 99, then from 1 to 99 (excluding d)
   ld   b,99
   call randint
@@ -608,14 +616,28 @@ text_loop:
   ld   b,a
   ld   a,d
   ld   d,b
-  jr   store_answer
+  jr   handle_op
 
 second_above:
   inc  a
 
-  ; compute and store answer
-store_answer:
+handle_op:
+  ld   b,a
+  pop  af
+  ld   a,b
+  jr   nz,handle_add
+  ; swap result and first value when subtracting
+  sub  a,d
+  ld   e,d
+  ld   d,b
+  jr   store_answer
+
+handle_add:
+  sub  a,d
   ld   e,a
+  ld   a,b
+
+store_answer:
   ld   b,10
   call divmod
   ld   hl,math_answer + 1
@@ -648,7 +670,6 @@ store_answer:
   ; draw second value
   ld   hl,mathVal2Loc + $100
   ld   a,e
-  sub  a,d
   ld   b,10
   call divmod
   add  a,digit0Id
