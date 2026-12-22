@@ -54,7 +54,7 @@ restore_done:
 
   call draw_tiles
   call draw_items
-  ld   hl,$0409 ; player starting pos
+  ld   hl,startLoc
   ld   c,0 ; facing down to start
   call draw_player
 
@@ -502,6 +502,8 @@ collect_item:
   ; process item in a
   ; preserves de and hl
   push hl
+  push de
+
   cp   a,keyId
   jr   nz,not_key
 
@@ -550,7 +552,6 @@ not_health:
   call setup_math
 
 item_exit:
-  push de
   call draw_items
   pop  de
   pop  hl
@@ -558,8 +559,6 @@ item_exit:
 
 setup_math:
   ; draw screen for math problem
-  ; preserves de
-  push de
 
   call _boot_ClearVRAM
   ld   hl,math_operation
@@ -570,8 +569,6 @@ setup_math:
   ld   de,math_text
 text_loop:
   ld   a,(de)
-  or   a,a
-  jr   z,next_tile ; draw nothing for "grass"
   ld   b,a
 
   ; I really could probably make better use of other registers, but
@@ -583,7 +580,6 @@ text_loop:
   pop  bc
   pop  hl
 
-next_tile:
   inc  de
   inc  h
   dec  c
@@ -602,7 +598,7 @@ next_tile:
   cp   a,digit0Id
   ld   b,a
   call nz,draw_sprite_plain
-  ld   de,mathVal1Loc + 256
+  ld   de,mathVal1Loc + $100
   ld   hl,math_val1 + 1
   ld   b,(hl)
   ex   de,hl
@@ -614,13 +610,12 @@ next_tile:
   cp   a,digit0Id
   ld   b,a
   call nz,draw_sprite_plain
-  ld   de,mathVal2Loc + 256
+  ld   de,mathVal2Loc + $100
   ld   hl,math_val2 + 1
   ld   b,(hl)
   ex   de,hl
   call draw_sprite_plain
 
-  pop  de
   ret
 
 take_damage:
@@ -1103,7 +1098,7 @@ math_val2: .db digit1Id, digit7Id
 math_answer: .db digit2Id, digit1Id
 math_input: .db blankId, blankId
 
-math_text: .db letterMId, letterAId, letterTId, letterHId, grassId, letterTId, letterIId, letterMId, letterEId
+math_text: .db letterMId, letterAId, letterTId, letterHId, blankId, letterTId, letterIId, letterMId, letterEId
 mathTextLen equ 9
 
 mathTextStartLoc equ $0103
@@ -1113,6 +1108,8 @@ mathVal1Loc equ $0205
 mathVal2Loc equ $0705
 mathInputLoc equ $0506
 mathErrorLoc equ $0806
+
+startLoc equ $0409
 
 doorLoc equ tiles + 42
 doorPos equ $0903
