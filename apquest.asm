@@ -559,6 +559,7 @@ item_exit:
 
 setup_math:
   ; draw screen for math problem
+  ; destroys all registers
 
   call _boot_ClearVRAM
   ld   hl,math_operation
@@ -592,29 +593,67 @@ text_loop:
   ld   b,symbolEqualsId
   call draw_sprite_plain
 
-  ld   hl,mathVal1Loc
-  ld   de,math_val1
-  ld   a,(de)
-  cp   a,digit0Id
+  ; generate random problem
+  ; gen value in d from 1 to 98, then from 1 to 99 - d into e
+  ld   b,98
+  call randint
+  inc  a
+  ld   d,a
+  ld   a,99
+  sub  a,d
   ld   b,a
-  call nz,draw_sprite_plain
-  ld   de,mathVal1Loc + $100
-  ld   hl,math_val1 + 1
-  ld   b,(hl)
-  ex   de,hl
-  call draw_sprite_plain
+  call randint
+  inc  a
+  ld   e,a
 
-  ld   hl,mathVal2Loc
-  ld   de,math_val2
-  ld   a,(de)
+  ; compute and store answer
+  add  a,d
+  ld   b,10
+  call divmod
+  ld   hl,math_answer + 1
+  add  a,digit0Id
+  ld   (hl),a
+  dec  hl
+  ld   a,c
+  add  a,digit0Id
+  ld   (hl),a
+
+  ; draw first value (second digit first)
+  ld   hl,mathVal1Loc + $100
+  ld   a,d
+  call divmod
+  add  a,digit0Id
+  push de
+  push bc
+  ld   b,a
+  call draw_sprite_plain
+  pop  bc
+  ; first value's first digit
+  ld   hl,mathVal1Loc
+  ld   a,c
+  add  a,digit0Id
   cp   a,digit0Id
   ld   b,a
   call nz,draw_sprite_plain
-  ld   de,mathVal2Loc + $100
-  ld   hl,math_val2 + 1
-  ld   b,(hl)
-  ex   de,hl
-  call draw_sprite_plain
+  pop  de
+
+  ; draw second value
+  ld   hl,mathVal2Loc + $100
+  ld   a,e
+  ld   b,10
+  call divmod
+  add  a,digit0Id
+  push bc
+  ld   b,a
+  call nz,draw_sprite_plain
+  pop  bc
+  ; second value's first digit
+  ld   hl,mathVal2Loc
+  ld   a,c
+  add  a,digit0Id
+  cp   a,digit0Id
+  ld   b,a
+  call nz,draw_sprite_plain
 
   ret
 
@@ -847,6 +886,7 @@ draw_player:
 
   ld   b,humanDownId
   call draw_sprite
+  jr player_draw_exit
 
 player_no_down:
   dec  a
@@ -854,6 +894,7 @@ player_no_down:
 
   ld   b,humanLeftId
   call draw_sprite
+  jr   player_draw_exit
 
 player_no_left:
   dec  a
@@ -861,11 +902,13 @@ player_no_left:
 
   ld   b,humanRightId
   call draw_sprite
+  jr   player_draw_exit
 
 player_no_right:
   ld   b,humanUpId
   call draw_sprite
 
+player_draw_exit:
   pop  bc
   pop  hl
   ret
@@ -1055,6 +1098,41 @@ confetti_loop:
 exit_draw_items:
   ret
 
+randData: .db $00, $00, $00
+random:
+  ; from https://wikiti.brandonw.net/index.php/Z80_Routines:Math:Random#Ion_Random
+  ; output a=answer 0<=a<=255
+  ; all registers are preserved except: af
+  push    hl
+  push    de
+  ld      hl,(randData)
+  ld      a,r
+  ld      d,a
+  ld      e,(hl)
+  add     hl,de
+  add     a,l
+  xor     h
+  ld      (randData),hl
+  pop     de
+  pop     hl
+  ret
+
+randint:
+  ; turns random byte into value in a in range [0, b)
+  ; preserves all registers except af and c
+  call random
+
+divmod:
+  ld   c,-1
+divmod_loop:
+  ; puts a % b into a and a // b into c
+  sub  a,b
+  inc  c
+  jr   nc,divmod_loop
+
+  add  a,b
+  ret
+
 boss_full: .db boss5Id
 
 tiles:
@@ -1093,8 +1171,6 @@ normal_enemy: .db keyId
 
 ; math trap state
 math_operation: .db 0
-math_val1: .db digit0Id, digit4Id
-math_val2: .db digit1Id, digit7Id
 math_answer: .db digit2Id, digit1Id
 math_input: .db blankId, blankId
 
