@@ -594,20 +594,28 @@ text_loop:
   call draw_sprite_plain
 
   ; generate random problem
-  ; gen value in d from 1 to 98, then from 1 to 99 - d into e
-  ld   b,98
+  ; gen value in d from 1 to 99, then from 1 to 99 (excluding d)
+  ld   b,99
   call randint
   inc  a
   ld   d,a
-  ld   a,99
-  sub  a,d
-  ld   b,a
+  ld   b,98
   call randint
   inc  a
-  ld   e,a
+  cp   a,d
+  jr   nc,second_above
+  ; first val is result, swap it and d
+  ld   b,a
+  ld   a,d
+  ld   d,b
+  jr   store_answer
+
+second_above:
+  inc  a
 
   ; compute and store answer
-  add  a,d
+store_answer:
+  ld   e,a
   ld   b,10
   call divmod
   ld   hl,math_answer + 1
@@ -640,12 +648,13 @@ text_loop:
   ; draw second value
   ld   hl,mathVal2Loc + $100
   ld   a,e
+  sub  a,d
   ld   b,10
   call divmod
   add  a,digit0Id
   push bc
   ld   b,a
-  call nz,draw_sprite_plain
+  call draw_sprite_plain
   pop  bc
   ; second value's first digit
   ld   hl,mathVal2Loc
@@ -1098,7 +1107,7 @@ confetti_loop:
 exit_draw_items:
   ret
 
-randData: .db $00, $00, $00
+randData: .db $5a, $a5, $5a
 random:
   ; from https://wikiti.brandonw.net/index.php/Z80_Routines:Math:Random#Ion_Random
   ; output a=answer 0<=a<=255
