@@ -53,13 +53,10 @@ restore_done:
   ld   (player_hp),a
 
   call draw_tiles
-  ld   hl,$0409 ; player starting pos
-  push hl
-  ld   b,humanDownId
-  call draw_sprite
   call draw_items
-  pop  hl
+  ld   hl,$0409 ; player starting pos
   ld   c,0 ; facing down to start
+  call draw_player
 
 input_loop:
   push hl
@@ -135,7 +132,170 @@ exit:
   ret
 
 math_trap_input:
-  jr   input_loop
+  ; too bad these are not in a good order to simplify when using GetCSC
+  push hl
+  push bc
+  ld   hl,math_input
+  ld   c,0
+
+  ; check digit count and move current position if needed
+  ld   b,a
+  ld   a,(hl)
+  cp   a,blankId
+  jr   z,end_digits
+
+  inc  hl
+  inc  c
+  ld   a,(hl)
+  cp   a,blankId
+  jr   z,end_digits
+
+  inc  c
+  inc  hl
+  ld   a,b
+  jr   not_9 ; only backspace can be used with 2 digits present
+end_digits:
+  ld   a,b
+
+  cp   a,sk0
+  jr   nz,not_0
+  ld   b,digit0Id
+  jr   do_math_input
+
+not_0:
+  cp   a,sk1
+  jr   nz,not_1
+  ld   b,digit1Id
+  jr   do_math_input
+
+not_1:
+  cp   a,sk2
+  jr   nz,not_2
+  ld   b,digit2Id
+  jr   do_math_input
+
+not_2:
+  cp   a,sk3
+  jr   nz,not_3
+  ld   b,digit3Id
+  jr   do_math_input
+
+not_3:
+  cp   a,sk4
+  jr   nz,not_4
+  ld   b,digit4Id
+  jr   do_math_input
+
+not_4:
+  cp   a,sk5
+  jr   nz,not_5
+  ld   b,digit5Id
+  jr   do_math_input
+
+not_5:
+  cp   a,sk6
+  jr   nz,not_6
+  ld   b,digit6Id
+  jr   do_math_input
+
+not_6:
+  cp   a,sk7
+  jr   nz,not_7
+  ld   b,digit7Id
+  jr   do_math_input
+
+not_7:
+  cp   a,sk8
+  jr   nz,not_8
+  ld   b,digit8Id
+  jr   do_math_input
+
+not_8:
+  cp   a,sk9
+  jr   nz,not_9
+  ld   b,digit9Id
+  jr   do_math_input
+
+not_9:
+  cp   a,skDel
+  jr   nz,exit_math_input
+
+  ld   a,c
+  or   a,a
+  jr   z,exit_math_input ; can't delete with no chars
+  dec  c
+  dec  hl
+
+  ld   b,blankId
+  ld   (hl),b
+  push bc
+  push hl
+  ld   hl,mathErrorLoc
+  call draw_sprite_plain
+  pop  hl
+  pop  bc
+  jr   draw_math_input
+
+do_math_input:
+  ld   (hl),b
+  ; check for answer being correct
+  ld   a,c
+  or   a,a
+  ld   a,(math_answer)
+  jr   nz,two_digits
+
+  cp   a,digit0Id
+  jr   nz,draw_math_input ; one digit input but answer has two digits
+  ld   a,(math_answer + 1)
+  ld   hl,math_input
+  cp   a,(hl)
+  jr   z,answer_correct
+  jr   draw_math_input
+
+two_digits:
+  ex   de,hl
+  ld   hl,math_input
+  cp   a,(hl)
+  jr   nz,answer_incorrect ; first digit incorrect
+  ld   a,(math_answer + 1)
+  inc  hl
+  cp   a,(hl)
+  jr   z,answer_correct
+
+answer_incorrect:
+  push bc
+  push de
+  ld   b,symbolWrongId
+  ld   hl,mathErrorLoc
+  call draw_sprite_plain
+  pop  hl
+  pop  bc
+  jr   draw_math_input
+
+answer_correct:
+  ld   hl,math_operation
+  ld   (hl),0
+  call draw_tiles
+  pop  bc
+  pop  hl
+  push hl
+  push bc
+  call draw_player
+  jr   exit_math_input
+
+draw_math_input:
+  ld   hl,mathInputLoc
+  ld   a,c
+  or   a,a
+  jr   z,first_pos
+  inc  h
+first_pos:
+  call draw_sprite_plain
+
+exit_math_input:
+  pop  bc
+  pop  hl
+  jp   input_loop
 
 ; routines
 check_empty:
@@ -191,11 +351,8 @@ try_movement:
   jr   c,moved_down
   dec  l
 moved_down:
-  push hl
-  ld   b,humanDownId
-  call draw_sprite
-  pop  hl
   ld   c,0
+  call draw_player
   ret
 
 no_down:
@@ -211,11 +368,8 @@ no_down:
   jr   c,moved_left
   inc  h
 moved_left:
-  push hl
-  ld   b,humanLeftId
-  call draw_sprite
-  pop  hl
   ld   c,1
+  call draw_player
   ret
 
 no_left:
@@ -231,11 +385,8 @@ no_left:
   jr   c,moved_right
   dec  h
 moved_right:
-  push hl
-  ld   b,humanRightId
-  call draw_sprite
-  pop  hl
   ld   c,2
+  call draw_player
   ret
 
 no_right:
@@ -251,11 +402,8 @@ no_right:
   jr   c,moved_up
   inc  l
 moved_up:
-  push hl
-  ld   b,humanUpId
-  call draw_sprite
-  pop  hl
   ld   c,3
+  call draw_player
 
 no_up:
   ret
@@ -692,6 +840,41 @@ skip_pix:
   jr   nz,draw_loop
   ret
 
+draw_player:
+  ; draw player sprite at position in hl and direction in c
+  ; preserves hl and bc
+  push hl
+  push bc
+
+  ld   a,c
+  or   a,a
+  jr   nz,player_no_down
+
+  ld   b,humanDownId
+  call draw_sprite
+
+player_no_down:
+  dec  a
+  jr   nz,player_no_left
+
+  ld   b,humanLeftId
+  call draw_sprite
+
+player_no_left:
+  dec  a
+  jr   nz,player_no_right
+
+  ld   b,humanRightId
+  call draw_sprite
+
+player_no_right:
+  ld   b,humanUpId
+  call draw_sprite
+
+  pop  bc
+  pop  hl
+  ret
+
 get_tile:
   ; set hl to tile pointer from position in de
   ; preserves de
@@ -915,10 +1098,10 @@ normal_enemy: .db keyId
 
 ; math trap state
 math_operation: .db 0
-math_val1: .db digit0Id, digit2Id
-math_val2: .db digit3Id, digit0Id
-math_answer: .db 0, 0
-math_input: .db 0, 0
+math_val1: .db digit0Id, digit4Id
+math_val2: .db digit1Id, digit7Id
+math_answer: .db digit2Id, digit1Id
+math_input: .db blankId, blankId
 
 math_text: .db letterMId, letterAId, letterTId, letterHId, grassId, letterTId, letterIId, letterMId, letterEId
 mathTextLen equ 9
@@ -928,6 +1111,8 @@ mathOperationLoc equ $0505
 mathEqualsLoc equ $0306
 mathVal1Loc equ $0205
 mathVal2Loc equ $0705
+mathInputLoc equ $0506
+mathErrorLoc equ $0806
 
 doorLoc equ tiles + 42
 doorPos equ $0903
