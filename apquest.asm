@@ -592,50 +592,105 @@ text_loop:
 
   ld   hl,mathOperationLoc
   ld   b,symbolAddId
+
   ; generate random problem
-  call random
+  call random ; first bits of 00 for addition, 10 for subtraction, 01 for multiplication, 11 for division
   bit  0,a
   push af
-  jr   nz,not_sub
-  ld   b,symbolSubtractId
+  jr   nz,op_sub_div
 
-not_sub:
+  bit  1,a
+  jr   z,draw_op
+
+  ld   b,symbolMultiplyId
+  jr   draw_op
+
+op_sub_div:
+  ld   b,symbolSubtractId
+  bit  1,a
+  jr   z,draw_op
+
+  ld   b,symbolDivideId
+
+draw_op:
+  push af
   call draw_sprite_plain
 
+  pop  af ; returns bit 1 test for additive
+  jr   nz,create_mul_result
+
+  ; results go in a, value 1 in d and value 2 in e
+create_add_result:
   ; gen value in d from 1 to 99, then from 1 to 99 (excluding d)
   ld   b,99
   call randint
   inc  a
   ld   d,a
+
   ld   b,98
   call randint
   inc  a
-  cp   a,d
-  jr   nc,second_above
-  ; first val is result, swap it and d
   ld   b,a
+  cp   a,d
+  jr   c,second_below
+
+  inc  a
+  inc  b
+  jr   get_other_add_val
+
+second_below:
+  ; first val is result, swap it and d
   ld   a,d
   ld   d,b
-  jr   handle_op
 
-second_above:
-  inc  a
-
-handle_op:
+get_other_add_val:
   ld   b,a
-  pop  af
-  ld   a,b
-  jr   nz,handle_add
-  ; swap result and first value when subtracting
-  sub  a,d
-  ld   e,d
-  ld   d,b
-  jr   store_answer
-
-handle_add:
   sub  a,d
   ld   e,a
   ld   a,b
+  jr   handle_op
+
+create_mul_result:
+  ; gen value in d from 2 to 9, then in range [2, 99//d]
+  ld   b,8
+  call randint
+  add  a,2
+  ld   d,a
+
+  ld   a,99
+  ld   b,d
+  call divmod
+  dec  c
+  ld   b,c
+  call randint
+  add  a,2
+  ld   h,a
+  ld   e,a
+  ld   l,d
+  mlt  hl
+  
+  ; randomly swap value order
+  call random
+  bit  0,a
+  jr   z,skip_swap
+
+  ld   c,d
+  ld   d,e
+  ld   e,c
+
+skip_swap:
+  ld   a,l
+
+handle_op:
+  ld   b,a
+  pop  af ; returns bit 0 test for inverse
+  ld   a,b
+  jr   z,store_answer
+
+handle_inverse:
+  ; swap result and first value for an inverse op
+  ld   a,d
+  ld   d,b
 
 store_answer:
   ld   b,10
