@@ -65,6 +65,17 @@ _asm_main:
   cp   a,2 ; selected Archipelgo
   jp   z,exit
 
+  ld   hl,hard_mode_options
+  call selection_menu
+  or   a,a
+  jr   z,not_hard_mode
+
+  ld   a,boss5Id
+  ld   (boss_full),a
+  ld   a,enemy2Id
+  ld   (enemy_full),a
+
+not_hard_mode:
   ld   hl,hammer_options
   call selection_menu
   or   a,a
@@ -137,7 +148,8 @@ reset:
   cp   a,enemy1Id
   jr   nz,restore_boss
   ld   hl,normalEnemyLoc
-  ld   (hl),enemy2Id
+  ld   a,(enemy_full)
+  ld   (hl),a
 restore_boss:
   ld   a,(bossLoc)
   cp   a,boss1Id
@@ -974,8 +986,6 @@ try_interact:
   ld   a,(hl)
 
   cp   a,chestId
-  jr   z,drop
-  cp   a,enemy1Id
   jr   nz,not_drop
 
 drop:
@@ -986,7 +996,7 @@ drop:
 
 not_drop:
   cp   a,enemy2Id
-  jr   nz,not_enemy
+  jr   nz,not_full_enemy
 
   ld   a,(has_sword)
   or   a,a
@@ -998,8 +1008,18 @@ no_hit_enemy:
   call take_damage
   ret
 
+not_full_enemy:
+  ; check for sword if enemy is at 1 hp and either drop or take hit
+  cp   a,enemy1Id
+  jr   nz,not_enemy
+
+  ld   a,(has_sword)
+  or   a,a
+  jr   nz,drop
+  jr   no_hit_enemy
+
 not_enemy:
-  ; boss (and enemy) can't get to 1hp without sword, so no need to check it
+  ; boss can't get to 1hp without sword, so no need to check it
   cp   a,boss1Id
   jr   nz,not_boss_kill
 
@@ -1009,27 +1029,26 @@ not_enemy:
   ret
 
 not_boss_kill:
-  jr   c,not_regular_boss
-  cp   a,boss2EasyId ; assumes easy is just past last boss id
-  jr   nc,not_regular_boss
+  jr   c,not_boss
+  cp   a,boss2EasyId + 1 ; assumes easy is just past last boss id
+  jr   nc,not_boss
 
   ld   c,a
   ld   a,(has_sword)
   or   a,a
   jr   z,no_hit_boss
 
-  dec  c
-  ld   (hl),c
+  ld   a,c
+  cp   a,boss2EasyId
+  jr   nz,finish_hit
+  ld   a,boss1Id + 1
+
+finish_hit:
+  dec  a
+  ld   (hl),a
   call draw_tile
 no_hit_boss:
   call take_damage
-  ret
-
-not_regular_boss:
-  jr   nz,not_boss
-
-  ld   (hl),boss1Id
-  call draw_tile
   ret
 
 not_boss:
@@ -1429,15 +1448,16 @@ randomized: .db 0
 math_traps_enabled: .db 0
 player_sprite: .db humanDownId
 
-boss_full: .db boss5Id
+boss_full: .db boss2EasyId
+enemy_full: .db enemy1Id
 
 tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss5Id, grassId
+  .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss1Id, grassId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, chestId, grassId, brickId, grassId, grassId, grassId, brickId, brickId, doorId, brickId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy2Id, grassId
+  .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy1Id, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
@@ -1481,6 +1501,12 @@ randomization_options:
   .db "Default Items", 0
   .db "Local Randomizer", 0
   .db "Archipelago Connection", 0
+
+hard_mode_options:
+  .db 2
+  .db "Hard Mode", 0
+  .db "Disabled", 0
+  .db "Enabled", 0
 
 hammer_options:
   .db 2
