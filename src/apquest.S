@@ -65,10 +65,39 @@ _asm_main:
   cp   a,2 ; selected Archipelgo
   jp   z,exit
 
+  ld   hl,hammer_options
+  call selection_menu
+  or   a,a
+  jr   z,no_hammer
+
+  ld   a,crackedId
+  ld   (crackedLoc),a
+  ld   a,brickId
+  ld   (crackedLoc - 1),a
+  ld   (crackedLoc + 1),a
+  ld   a,hammerId
+  ld   (bottom_right_room_right_chest),a
+
+no_hammer:
+  ld   hl,extra_chest_options
+  call selection_menu
+  or   a,a
+  jr   z,no_extra_chest
+
+  ld   a,chestId
+  ld   (bottomLeftExtraChestLoc),a
+  jr   do_traps
+
+no_extra_chest:
+  ld   a,(crackedLoc)
+  cp   a,crackedId
+  jr   z,skip_traps ; don't need to ask about trap option if no extra chest and hammer is enabled
+do_traps:
   ld   hl,math_trap_options
   call selection_menu
   ld   (math_traps_enabled),a
 
+skip_traps:
   ld   hl,player_options
   call selection_menu
 
@@ -1396,8 +1425,9 @@ divmod_loop:
   add  a,b
   ret
 
-player_sprite: .db humanDownId
+randomized: .db 0
 math_traps_enabled: .db 0
+player_sprite: .db humanDownId
 
 boss_full: .db boss5Id
 
@@ -1405,11 +1435,11 @@ tiles:
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db grassId, unpressedId, grassId, brickId, grassId, chestId, grassId, brickId, grassId, boss5Id, grassId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, chestId, grassId, brickId, brickId, crackedId, brickId, brickId, brickId, doorId, brickId
+  .db grassId, chestId, grassId, brickId, grassId, grassId, grassId, brickId, brickId, doorId, brickId
   .db grassId, grassId, grassId, brickId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
   .db brickId, lockId, brickId, brickId, grassId, grassId, grassId, grassId, grassId, enemy2Id, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId
-  .db grassId, chestId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
+  .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, brickId, brickId, brickId, brickId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
   .db grassId, chestId, grassId, grassId, grassId, grassId, treeId, grassId, chestId, chestId, grassId
   .db grassId, grassId, grassId, grassId, grassId, grassId, brickId, grassId, grassId, grassId, grassId
@@ -1432,7 +1462,7 @@ top_middle_chest: .db fullHeartId
 bottom_left_chest: .db swordId
 bottom_left_extra_chest: .db confettiId
 bottom_right_room_left_chest: .db shieldId
-bottom_right_room_right_chest: .db hammerId
+bottom_right_room_right_chest: .db confettiId
 normal_enemy: .db keyId
 
 ; math trap state
@@ -1451,6 +1481,18 @@ randomization_options:
   .db "Default Items", 0
   .db "Local Randomizer", 0
   .db "Archipelago Connection", 0
+
+hammer_options:
+  .db 2
+  .db "Hammer Item", 0
+  .db "Disabled", 0
+  .db "Enabled", 0
+
+extra_chest_options:
+  .db 2
+  .db "Extra Chest", 0
+  .db "Disabled", 0
+  .db "Enabled", 0
 
 math_trap_options:
   .db 3
@@ -1484,6 +1526,7 @@ doorLoc equ tiles + 42
 doorPos equ $0903
 
 bossLoc equ tiles + 20
+crackedLoc equ tiles + 38
 
 topLeftChestLoc equ tiles + 34
 topMiddleChestLoc equ tiles + 16
