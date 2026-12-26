@@ -53,6 +53,21 @@
  .type   _asm_main, @function
 _asm_main:
 #endif
+  ; option selection menus
+  ld   hl,randomization_options
+  call selection_menu
+  cp   a,2 ; selected Archipelgo
+  jp   z,exit
+
+  ld   hl,player_options
+  call selection_menu
+
+  add  a,a
+  add  a,a
+  add  a,humanDownId
+  ld   (player_sprite),a
+
+options_complete:
   ; disable normal operation
   call _RunIndicOff
   di
@@ -347,6 +362,86 @@ exit_math_input:
   jp   input_loop
 
 ; routines
+selection_menu:
+  ; open menu given by data pointed to in hl, returns selection in a
+  push hl
+  call _ClrScrn
+  pop  hl
+  ld   b,(hl)
+
+update_selection:
+  push hl
+  call _HomeUp
+
+  ld   c,(hl)
+  inc  hl
+
+  res  textInverse,(iy + textFlags)
+  call _PutS
+  push hl
+  call _NewLine ; this is documented to destroy bc, but it seems fine I guess
+  pop  hl
+
+option_draw_loop:
+  res  textInverse,(iy + textFlags)
+  ld   a,' '
+  call _PutC
+
+  ld   a,b
+  cp   a,c
+  jr   nz,skip_set_inv
+  set  textInverse,(iy + textFlags)
+
+skip_set_inv:
+  call _PutS
+  call _NewLine
+  dec  c
+  jr   nz,option_draw_loop
+
+  pop  hl
+  ld   c,(hl)
+
+option_input_loop:
+  push hl
+  call _GetCSC
+  pop  hl
+
+  cp   a,skUp
+  jr   nz,menu_test_down
+
+  ld   a,b
+  cp   a,c
+  jr   z,option_input_loop
+  inc  b
+  jr   update_selection
+
+menu_test_down:
+  cp   a,skDown
+  jr   nz,menu_test_enter
+
+  ld   a,b
+  cp   a,1
+  jr   z,option_input_loop
+  dec  b
+  jr   update_selection
+
+menu_test_enter:
+  cp   a,skEnter
+  jr   z,menu_exit
+
+  cp   a,skClear
+  jr   nz,option_input_loop
+
+  res  textInverse,(iy + textFlags)
+  pop  hl ; get rid of pushed address from call
+  jp   exit
+
+menu_exit:
+  ld   a,c
+  sub  a,b
+  res  textInverse,(iy + textFlags)
+  ret
+
 check_empty:
   ; indicates whether a movement is successful by the state of the carry flag (failed on carry clear)
   ; expects current position to have just been incremented or decremented before call
@@ -1018,31 +1113,31 @@ draw_player:
   or   a,a
   jr   nz,player_no_down
 
-  ld   b,humanDownId
-  call draw_sprite
+  ld   b,0
   jr player_draw_exit
 
 player_no_down:
   dec  a
   jr   nz,player_no_left
 
-  ld   b,humanLeftId
-  call draw_sprite
+  ld   b,1
   jr   player_draw_exit
 
 player_no_left:
   dec  a
   jr   nz,player_no_right
 
-  ld   b,humanRightId
-  call draw_sprite
+  ld   b,2
   jr   player_draw_exit
 
 player_no_right:
-  ld   b,humanUpId
-  call draw_sprite
+  ld   b,3
 
 player_draw_exit:
+  ld   a,(player_sprite)
+  add  a,b
+  ld   b,a
+  call draw_sprite
   pop  bc
   pop  hl
   ret
@@ -1267,6 +1362,8 @@ divmod_loop:
   add  a,b
   ret
 
+player_sprite: .db humanDownId
+
 boss_full: .db boss5Id
 
 tiles:
@@ -1312,6 +1409,22 @@ math_input: .db blankId, blankId
 #else
  .section .rodata
 #endif
+
+randomization_options:
+  .db 3 ; option count
+  .db "Game Type", 0 ; title
+  .db "Default Items", 0
+  .db "Local Randomizer", 0
+  .db "Archipelago Connection", 0
+
+player_options:
+  .db 4 ; option count
+  .db "Player Sprite", 0 ; title
+  .db "Human", 0
+  .db "Duck", 0
+  .db "Horse", 0
+  .db "Cat", 0
+
 math_text: .db letterMId, letterAId, letterTId, letterHId, blankId, letterTId, letterIId, letterMId, letterEId
 mathTextLen equ 9
 
