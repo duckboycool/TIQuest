@@ -11,7 +11,11 @@
 #define _boot_ClearVRAM ti.boot.ClearVRAM
 #define _GetCSC ti.GetCSC
 #define _ClrScrn ti.ClrScrn
+#define _HomeUp ti.HomeUp
 #define _DrawStatusBar ti.DrawStatusBar
+#define _PutS ti.PutS
+#define _PutC ti.PutC
+#define _NewLine ti.NewLine
 
 #define userMem ti.userMem
 #define mpLcdPalette ti.mpLcdPalette
@@ -20,6 +24,8 @@
 #define lcdBpp16 ti.lcdBpp16
 #define lcdWidth ti.lcdWidth
 #define vRam ti.vRam
+#define textInverse ti.textInverse
+#define textFlags ti.textFlags
 
 #define skClear ti.skClear
 #define skEnter ti.skEnter
@@ -58,6 +64,10 @@ _asm_main:
   call selection_menu
   cp   a,2 ; selected Archipelgo
   jp   z,exit
+
+  ld   hl,math_trap_options
+  call selection_menu
+  ld   (math_traps_enabled),a
 
   ld   hl,player_options
   call selection_menu
@@ -411,8 +421,11 @@ option_input_loop:
 
   ld   a,b
   cp   a,c
-  jr   z,option_input_loop
+  jr   z,wrap_up
   inc  b
+  jr   update_selection
+wrap_up:
+  ld   b,1
   jr   update_selection
 
 menu_test_down:
@@ -421,8 +434,11 @@ menu_test_down:
 
   ld   a,b
   cp   a,1
-  jr   z,option_input_loop
+  jr   z,wrap_down
   dec  b
+  jr   update_selection
+wrap_down:
+  ld   b,c
   jr   update_selection
 
 menu_test_enter:
@@ -693,6 +709,24 @@ not_health:
   cp   a,confettiId
   jr   nz,item_exit
 
+  ld   a,(math_traps_enabled)
+  or   a,a
+  jr   nz,not_confetti_cannon
+
+add_confetti_cannon:
+  ld   hl,confetti_cannons
+  inc  (hl)
+  jr   item_exit
+
+not_confetti_cannon:
+  cp   a,2 ; selected random
+  jr   nz,not_random
+
+  call random
+  bit  0,a
+  jr   z,add_confetti_cannon
+
+not_random:
   call setup_math
 
 item_exit:
@@ -1363,6 +1397,7 @@ divmod_loop:
   ret
 
 player_sprite: .db humanDownId
+math_traps_enabled: .db 0
 
 boss_full: .db boss5Id
 
@@ -1417,9 +1452,16 @@ randomization_options:
   .db "Local Randomizer", 0
   .db "Archipelago Connection", 0
 
+math_trap_options:
+  .db 3
+  .db "Math Traps", 0
+  .db "Disabled", 0
+  .db "Enabled", 0
+  .db "Random", 0
+
 player_options:
-  .db 4 ; option count
-  .db "Player Sprite", 0 ; title
+  .db 4
+  .db "Player Sprite", 0
   .db "Human", 0
   .db "Duck", 0
   .db "Horse", 0
