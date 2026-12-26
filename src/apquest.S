@@ -1,9 +1,58 @@
+#if SPASM
+; In root folder, from https://wikiti.brandonw.net/index.php/84PCE:OS:Include_File
 #include "includes/ti84pce.inc"
+#else
+; GNU Assembler
+; In src folder, from https://github.com/CE-Programming/toolchain/blob/master/src/include/ti84pce.inc
+#include "./includes/ti84pce.inc"
+
+; Easiest way to deal with the mismatch between routine names for the different include files I guess
+#define _RunIndicOff ti.RunIndicOff
+#define _boot_ClearVRAM ti.boot.ClearVRAM
+#define _GetCSC ti.GetCSC
+#define _ClrScrn ti.ClrScrn
+#define _DrawStatusBar ti.DrawStatusBar
+
+#define userMem ti.userMem
+#define mpLcdPalette ti.mpLcdPalette
+#define mpLcdCtrl ti.mpLcdCtrl
+#define lcdBpp8 ti.lcdBpp8
+#define lcdBpp16 ti.lcdBpp16
+#define lcdWidth ti.lcdWidth
+#define vRam ti.vRam
+
+#define skClear ti.skClear
+#define skEnter ti.skEnter
+#define skMode ti.skMode
+#define skDel ti.skDel
+#define skDown ti.skDown
+#define skLeft ti.skLeft
+#define skRight ti.skRight
+#define skUp ti.skUp
+#define sk0 ti.sk0
+#define sk1 ti.sk1
+#define sk2 ti.sk2
+#define sk3 ti.sk3
+#define sk4 ti.sk4
+#define sk5 ti.sk5
+#define sk6 ti.sk6
+#define sk7 ti.sk7
+#define sk8 ti.sk8
+#define sk9 ti.sk9
+
+#endif
 
  .assume ADL=1
  .org userMem-2
  .db tExtTok,tAsm84CeCmp
 
+#if SPASM
+#else
+ .section        .text._asm_main
+ .global _asm_main
+ .type   _asm_main, @function
+_asm_main:
+#endif
   ; disable normal operation
   call _RunIndicOff
   di
@@ -104,7 +153,7 @@ not_left:
   call try_interact
   jr   end_interact
 
-not_right
+not_right:
   ; assume direction is up otherwise
   dec  l
   call try_interact
@@ -1259,6 +1308,10 @@ math_operation: .db 0
 math_answer: .db digit2Id, digit1Id
 math_input: .db blankId, blankId
 
+#if SPASM
+#else
+ .section .rodata
+#endif
 math_text: .db letterMId, letterAId, letterTId, letterHId, blankId, letterTId, letterIId, letterMId, letterEId
 mathTextLen equ 9
 
@@ -1285,4 +1338,8 @@ bottomRightRoomLeftChestLoc equ tiles + 107
 bottomRightRoomRightChestLoc equ tiles + 108
 normalEnemyLoc equ tiles + 64
 
+#if SPASM
 #include "includes/apq_graphics.inc"
+#else
+#include "../includes/apq_graphics.inc"
+#endif

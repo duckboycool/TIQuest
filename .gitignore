@@ -1,2 +1,6 @@
 bin/
 tools/
+obj/
+CEDev/
+ti83plus.inc
+ti84pce.inc
