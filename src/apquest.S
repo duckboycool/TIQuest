@@ -64,6 +64,7 @@ _asm_main:
   call selection_menu
   cp   a,2 ; selected Archipelgo
   jp   z,exit
+  ld   (randomized),a
 
   ld   hl,hard_mode_options
   call selection_menu
@@ -78,6 +79,7 @@ _asm_main:
 not_hard_mode:
   ld   hl,hammer_options
   call selection_menu
+  ld   (keep_hammer),a
   or   a,a
   jr   z,no_hammer
 
@@ -92,6 +94,7 @@ not_hard_mode:
 no_hammer:
   ld   hl,extra_chest_options
   call selection_menu
+  ld   (extra_chest),a
   or   a,a
   jr   z,no_extra_chest
 
@@ -118,6 +121,111 @@ skip_traps:
   ld   (player_sprite),a
 
 options_complete:
+  ld   a,(randomized)
+  or   a,a
+  jp   z,end_randomize ; skip randomization if placements set to default
+
+  ld   a,(extra_chest)
+  or   a,a
+  jr   z,not_extra_chest
+
+  ; get random value (from tens, then ones) in range of total possible placement count (chest + hammer disabled)
+  ld   b,numPlacementsTens
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_tens
+
+  ; get random value in range of possible with hammer enabled count
+  ld   b,numHammerPlacementsTens
+
+selected_tens:
+  call randint
+  ld   h,10
+  ld   l,a
+  mlt  hl
+  ld   b,10
+  call random
+  ld   bc,0
+  ld   c,a
+  add  hl,bc
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_index
+
+  ; add offset for number of placements not possible with hammer to ones past numNoChestHammerPlacements 
+  ld   a,h
+  or   a,a
+  jr   nz,add_hammer_offset ; h above 1, so count is above cutoff
+  ld   a,l
+  cp   a,numNoChestHammerPlacements
+  jr   nc,add_hammer_offset ; l above cutoff
+
+  jr   selected_index
+
+add_hammer_offset:
+  ld   bc,0
+  ld   c,numNoChestPlacements - numNoChestHammerPlacements
+  add  hl,bc
+  jr   selected_index
+
+not_extra_chest:
+  ; get random value in range of total number with no hammer or extra chest
+  ld   b,numNoChestPlacements
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_no_chest
+
+  ; get random value in range of number possible with hammer and no extra chest
+  ld   b,numNoChestHammerPlacements
+
+selected_no_chest:
+  call randint
+  ld   hl,0
+  ld   l,a
+
+selected_index:
+  ; multiply by 7
+  push hl
+  add  hl,hl
+  add  hl,hl
+  pop  bc
+  add  hl,bc
+  add  hl,bc
+  add  hl,bc
+
+  ld   bc,valid_placements
+  add  hl,bc
+
+  ; set placements
+  ld   de,item_placements
+  ld   bc,7
+  ldir
+
+  ; replace hammer with confetti cannon if it's disabled
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   nz,end_randomize
+
+  ld   c,7
+  ld   hl,item_placements
+test_hammer_loop:
+  ld   a,(hl)
+  cp   a,hammerId
+  jr   z,found_hammer
+
+  inc  hl
+  dec  c
+  jr   nz,test_hammer_loop
+
+  jr   end_randomize
+
+found_hammer:
+  ld   (hl),confettiId
+
+end_randomize:
   ; disable normal operation
   call _RunIndicOff
   di
@@ -1106,7 +1214,7 @@ not_lock:
 not_button:
   cp   a,apItemId
   jr   c,exit_interact
-  cp   a,fullHeartId + 1
+  cp   a,confettiId + 1
   jr   nc,exit_interact
 
   ld   (hl),grassId
@@ -1445,6 +1553,8 @@ divmod_loop:
   ret
 
 randomized: .db 0
+keep_hammer: .db 0
+extra_chest: .db 0
 math_traps_enabled: .db 0
 player_sprite: .db humanDownId
 
@@ -1477,13 +1587,15 @@ hearts: .db 1
 confetti_cannons: .db 0
 
 ; default items
-top_left_chest: .db fullHeartId
-top_middle_chest: .db fullHeartId
+item_placements:
+
 bottom_left_chest: .db swordId
-bottom_left_extra_chest: .db confettiId
 bottom_right_room_left_chest: .db shieldId
 bottom_right_room_right_chest: .db confettiId
+top_left_chest: .db fullHeartId
 normal_enemy: .db keyId
+top_middle_chest: .db fullHeartId
+bottom_left_extra_chest: .db confettiId
 
 ; math trap state
 math_operation: .db 0
@@ -1564,6 +1676,8 @@ normalEnemyLoc equ tiles + 64
 
 #if SPASM
 #include "includes/apq_graphics.inc"
+#include "includes/apq_placements.inc"
 #else
 #include "../includes/apq_graphics.inc"
+#include "../includes/apq_placements.inc"
 #endif
