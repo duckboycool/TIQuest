@@ -286,6 +286,15 @@ restore_done:
   call draw_player
 
 input_loop:
+  ; helps make confetti cannon timing more consistent, doesn't seem to actually interrupt input
+  ld   de,2000000
+delay_loop:
+  dec  e
+  jr   nz,delay_loop
+  dec  d
+  ld   e,$ff
+  jr   nz,delay_loop
+
   push hl
   push bc
   call draw_confetti_pop
@@ -367,11 +376,11 @@ end_interact:
   pop  bc
   pop  hl
   jp   m,reset ; died
-  jr   input_loop
+  jp   input_loop
 
 no_interact:
   call try_movement
-  jr   input_loop
+  jp   input_loop
 
 exit:
   ; reset screen and return to OS
@@ -1415,9 +1424,12 @@ draw_confetti_pop:
   jr   z,next_confetti
   ret  nc
 
-  ; update every 4 frames
   srl  a
+#if SPASM
+  ; update every 2 frames, or every 4 with spasm since GetCSC is quicker standalone I guess?
   srl  a
+#endif
+
   add  a,confettiPop1Id
   ld   b,a
   call draw_sprite_at
@@ -1774,8 +1786,12 @@ confetti_locs:
   .db 18 * 12, 18 * 12 + 5, 18 * 12 + 12, 18 * 12 + 16
 
 confettiLocCount equ 18
-confettiStartLoc equ vRam + lcdWidth * 16 + 16 ; one tile down and one over
-confettiTimerEnd equ 24
+confettiStartLoc equ vRam + (lcdWidth * 16) + 16 ; one tile down and one over
+#if SPASM
+confettiTimerEnd equ 6 * 4
+#else
+confettiTimerEnd equ 6 * 2
+#endif
 
 startLoc equ $0409
 
