@@ -31,6 +31,7 @@
 #define skEnter ti.skEnter
 #define skMode ti.skMode
 #define skDel ti.skDel
+#define skPrgm ti.skPrgm
 #define skDown ti.skDown
 #define skLeft ti.skLeft
 #define skRight ti.skRight
@@ -59,6 +60,9 @@
  .type   _asm_main, @function
 _asm_main:
 #endif
+  ; set initial confetti location (also heeps seed the randomness somewhat)
+  call set_confetti_loc
+
   ; option selection menus
   ld   hl,randomization_options
   call selection_menu
@@ -283,6 +287,10 @@ restore_done:
 
 input_loop:
   push hl
+  push bc
+  call draw_confetti_pop
+  pop  bc
+
   call _GetCSC
   pop  hl
   cp   a,skClear
@@ -298,6 +306,26 @@ input_loop:
   cp   a,skEnter
   jr   z,reset
 
+  ; check if confetti cannon used
+  cp   a,skPrgm ; c key
+  jr   nz,no_confetti
+  ld   a,(confetti_cannons)
+  or   a,a
+  jr   z,no_confetti
+
+  push hl
+  push bc
+  ld   hl,confetti_cannons
+  dec  (hl)
+  call draw_items
+
+  ld   a,(confetti_explosiveness)
+  ld   (confetti_count),a
+  pop  bc
+  pop  hl
+  jr   no_interact
+
+no_confetti:
   cp   a,skMode
   jr   nz,no_interact
 
@@ -1269,6 +1297,8 @@ draw_sprite_plain:
   add  hl,de
   ex   de,hl
 
+draw_sprite_at:
+  ; alt entry point skipping position calculation, should be put in de instead
   ld   hl,tilemap
   ld   c,0
   add  hl,bc
@@ -1349,6 +1379,70 @@ get_tile:
   ld   bc,0
   ld   c,d
   add  hl,bc
+  ret
+
+draw_confetti_pop:
+  ; draws current confetti sprite if present and increments timer
+  ld   a,(confetti_count)
+  or   a,a
+  ret  z
+
+  ; set positon
+  ld   a,(confetti_loc)
+  ld   b,18
+  call divmod
+  ; mult lcdWidth (320) and c
+  ld   h,160
+  ld   l,c
+  mlt  hl
+  add  hl,hl
+  ; mult by another 16
+  add  hl,hl
+  add  hl,hl
+  add  hl,hl
+  add  hl,hl
+
+  ld   d,16
+  ld   e,a
+  mlt  de
+  add  hl,de
+  ld   de,confettiStartLoc
+  add  hl,de
+  ex   de,hl
+
+  ld   a,(confetti_timer)
+  cp   a,confettiTimerEnd
+  jr   z,next_confetti
+  ret  nc
+
+  ; update every 4 frames
+  srl  a
+  srl  a
+  add  a,confettiPop1Id
+  ld   b,a
+  call draw_sprite_at
+  ld   hl,confetti_timer
+  inc  (hl)
+  ret
+
+next_confetti:
+  ld   b,blankId
+  call draw_sprite_at
+  ld   hl,confetti_timer
+  ld   (hl),0
+  ld   hl,confetti_count
+  dec  (hl)
+set_confetti_loc:
+  ; alt entrypoint to just update a new location
+  ld   b,confettiLocCount
+  call randint
+  ld   hl,0
+  ld   l,a
+  ld   de,confetti_locs
+  add  hl,de
+  ld   a,(hl)
+  ld   (confetti_loc),a
+
   ret
 
 draw_tile:
@@ -1607,6 +1701,12 @@ math_operation: .db 0
 math_answer: .db digit0Id, digit0Id
 math_input: .db blankId, blankId
 
+; confetti cannon state
+confetti_loc: .db 0 ; number of tiles over from initial
+confetti_count: .db 0
+confetti_timer: .db 0
+confetti_explosiveness: .db 5 ; default when not connected
+
 #if SPASM
 #else
  .section .rodata
@@ -1662,6 +1762,20 @@ mathVal1Loc equ $0205
 mathVal2Loc equ $0705
 mathInputLoc equ $0506
 mathErrorLoc equ $0806
+
+; tile counts to offset from initial position (wrapping every 18)
+confetti_locs:
+  .db 0, 5, 12, 16
+  .db 18 * 2 + 1, 18 * 2 + 15
+  .db 18 * 4, 18 * 4 + 16
+  .db 18 * 6 + 1, 18 * 6 + 15
+  .db 18 * 8, 18 * 8 + 16
+  .db 18 * 10 + 1, 18 * 10 + 15
+  .db 18 * 12, 18 * 12 + 5, 18 * 12 + 12, 18 * 12 + 16
+
+confettiLocCount equ 18
+confettiStartLoc equ vRam + lcdWidth * 16 + 16 ; one tile down and one over
+confettiTimerEnd equ 24
 
 startLoc equ $0409
 

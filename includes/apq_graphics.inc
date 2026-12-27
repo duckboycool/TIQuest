@@ -1290,3 +1290,117 @@ blank_tile:
   .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
   .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
   .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
+confettiPop1Id equ 66
+confetti_pop1_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
+confettiPop2Id equ 67
+confetti_pop2_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $0e, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $0d, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $0d, $ff, $ff, $13, $ff, $0e, $08, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
+confettiPop3Id equ 68
+confetti_pop3_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0d, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $08, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $0d, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
+confettiPop4Id equ 69
+confetti_pop4_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff, $03, $ff, $ff, $ff, $0d, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $0d, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $0d, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff
+
+confettiPop5Id equ 70
+confetti_pop5_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff
+  .db $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $0d
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff
+
+confettiPop6Id equ 71
+confetti_pop6_tile:
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $0d, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $03, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $08, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $13, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $13
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $03, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff
+  .db $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
