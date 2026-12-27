@@ -498,6 +498,11 @@ answer_incorrect:
 answer_correct:
   ld   hl,math_operation
   ld   (hl),0
+  ld   hl,math_input
+  ld   (hl),blankId
+  inc  hl
+  ld   (hl),blankId
+
   call draw_tiles
   pop  bc
   pop  hl
@@ -995,7 +1000,7 @@ create_mul_result:
   ld   e,a
   ld   l,d
   mlt  hl
-  
+
   ; randomly swap value order
   call random
   bit  0,a
@@ -1599,7 +1604,7 @@ bottom_left_extra_chest: .db confettiId
 
 ; math trap state
 math_operation: .db 0
-math_answer: .db digit2Id, digit1Id
+math_answer: .db digit0Id, digit0Id
 math_input: .db blankId, blankId
 
 #if SPASM
