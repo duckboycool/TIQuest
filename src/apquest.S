@@ -66,19 +66,66 @@ _asm_main:
   ; option selection menus
   ld   hl,randomization_options
   call selection_menu
-  cp   a,2 ; selected Archipelgo
-  jp   z,exit
   ld   (randomized),a
+
+#if SPASM
+#else
+  cp   a,2 ; selected Archipelgo
+  jr   nz,local_game
+
+  call _wait_for_handshake
+  or   a,a
+  ret  z
+
+  ld   b,readHardModeByte
+  call get_from_serial
+  or   a,a
+  call nz,set_hard_mode
+
+  ld   b,readHammerByte
+  call get_from_serial
+  or   a,a
+  call nz,set_hammer
+
+  ld   b,readExtraChestByte
+  call get_from_serial
+  ld   (extra_chest),a
+  or   a,a
+  jr   z,extra_chest_zero
+
+  ld   a,chestId
+  ld   (bottomLeftExtraChestLoc),a
+
+extra_chest_zero:
+  ld   b,readSpriteByte
+  call get_from_serial
+  ld   (player_sprite),a
+
+  ; set location icons
+  ld   b,readLocByteStart
+  ld   hl,item_placements
+loc_icon_loop:
+  push hl
+  call get_from_serial
+  pop  hl
+  ld   (hl),a
+
+  inc  hl
+  inc  b
+  ld   a,readLocByteStart + 7
+  cp   a,b
+  jr   nz,loc_icon_loop
+
+  jp   end_randomize
+local_game:
+#endif
 
   ld   hl,hard_mode_options
   call selection_menu
   or   a,a
   jr   z,not_hard_mode
 
-  ld   a,boss5Id
-  ld   (boss_full),a
-  ld   a,enemy2Id
-  ld   (enemy_full),a
+  call set_hard_mode
 
 not_hard_mode:
   ld   hl,hammer_options
@@ -87,11 +134,7 @@ not_hard_mode:
   or   a,a
   jr   z,no_hammer
 
-  ld   a,crackedId
-  ld   (crackedLoc),a
-  ld   a,brickId
-  ld   (crackedLoc - 1),a
-  ld   (crackedLoc + 1),a
+  call set_hammer
   ld   a,hammerId
   ld   (bottom_right_room_right_chest),a
 
@@ -297,6 +340,15 @@ delay_loop:
 
   push hl
   push bc
+#if SPASM
+#else
+  call _try_read_pair
+  ld   a,h
+  cp   a,readItemByte
+  ld   a,l
+  call z,collect_item ; item recognized
+#endif
+
   call draw_confetti_pop
   pop  bc
 
@@ -563,6 +615,25 @@ exit_math_input:
   jp   input_loop
 
 ; routines
+set_hard_mode:
+  ; sets vars for hard mode
+  ; destroys a
+  ld   a,boss5Id
+  ld   (boss_full),a
+  ld   a,enemy2Id
+  ld   (enemy_full),a
+  ret
+
+set_hammer:
+  ; sets tiles for hammer
+  ; destorys a
+  ld   a,crackedId
+  ld   (crackedLoc),a
+  ld   a,brickId
+  ld   (crackedLoc - 1),a
+  ld   (crackedLoc + 1),a
+  ret
+
 selection_menu:
   ; open menu given by data pointed to in hl, returns selection in a
   push hl
@@ -898,27 +969,32 @@ not_hammer:
 
 not_health:
   cp   a,confettiId
-  jr   nz,item_exit
+  jr   nz,not_confetti_cannon
 
   ld   a,(math_traps_enabled)
   or   a,a
-  jr   nz,not_confetti_cannon
+  jr   nz,traps_enabled
 
 add_confetti_cannon:
   ld   hl,confetti_cannons
   inc  (hl)
   jr   item_exit
 
-not_confetti_cannon:
+traps_enabled:
   cp   a,2 ; selected random
-  jr   nz,not_random
+  jr   nz,math_trap_selected
 
   call random
   bit  0,a
   jr   z,add_confetti_cannon
 
-not_random:
+math_trap_selected:
   call setup_math
+  jr   item_exit
+
+not_confetti_cannon:
+  cp   a,mathTrapId
+  jr   z,math_trap_selected
 
 item_exit:
   call draw_items
@@ -1176,6 +1252,13 @@ not_enemy:
   ; victory
   ld   (hl),grassId
   call draw_tile
+#if SPASM
+#else
+  ld   hl,sendGoalVal
+  push hl
+  call _try_write_pair
+  pop  hl
+#endif
   ret
 
 not_boss_kill:
@@ -1260,13 +1343,58 @@ not_button:
   jr   nc,exit_interact
 
   ld   (hl),grassId
+#if SPASM
   call collect_item
+#else
+  ld   b,a
+  ld   a,(randomized)
+  cp   a,2
+  ld   a,b
+  call nz,collect_item
+  jr   nz,end_send_loc
+
+  push hl
+  push de
+  call get_location_id
+  ld   l,b
+
+  ld   h,readLocByteStart
+  push hl
+  call z,_try_write_pair
+  pop  hl
+
+  pop  de
+  pop  hl
+
+  or   a,a
+  jr   nz,end_send_loc
+  ld   (hl),symbolWrongId ; best error handling
+end_send_loc:
+#endif
   ld   a,(math_operation) ; don't draw grass over tile if entering math trap
   or   a,a
   call z,draw_tile
 
 exit_interact:
   ret
+
+get_location_id:
+  ; put location id in b for spot in de
+  ; preserves de
+  ld   b,1
+  ld   hl,loc_id_to_pos
+loc_find_loop:
+  ld   a,(hl)
+  cp   a,d
+  inc  hl
+  jr   nz,next_item
+  ld   a,(hl)
+  cp   a,e
+  ret  z
+next_item:
+  inc  hl
+  inc  b
+  jr   loc_find_loop
 
 draw_sprite:
   ; b is sprite id, h is tile x pos, l is tile y pos
@@ -1425,10 +1553,7 @@ draw_confetti_pop:
   ret  nc
 
   srl  a
-#if SPASM
-  ; update every 2 frames, or every 4 with spasm since GetCSC is quicker standalone I guess?
   srl  a
-#endif
 
   add  a,confettiPop1Id
   ld   b,a
@@ -1663,6 +1788,31 @@ divmod_loop:
   add  a,b
   ret
 
+#if SPASM
+#else
+get_from_serial:
+  ; writes byte from serial input to a, checking current value of b to match indicator byte first
+  ; preserves bc
+  push bc
+  call _try_read_pair
+  pop  bc
+
+  ld   a,h
+  cp   a,b
+  jr   z,got_input
+
+  call _GetCSC
+  cp   a,skClear
+  jr   nz,get_from_serial
+  ; user exit, pop sp then leave
+  pop  hl
+  jp   exit
+
+got_input:
+  ld   a,l
+  ret
+#endif
+
 randomized: .db 0
 keep_hammer: .db 0
 extra_chest: .db 0
@@ -1725,11 +1875,18 @@ confetti_explosiveness: .db 5 ; default when not connected
 #endif
 
 randomization_options:
-  .db 3 ; option count
+#if SPASM
+  .db 2 ; option count
+#else
+  .db 3
+#endif
   .db "Game Type", 0 ; title
   .db "Default Items", 0
   .db "Local Randomizer", 0
+#if SPASM
+#else
   .db "Archipelago Connection", 0
+#endif
 
 hard_mode_options:
   .db 2
@@ -1787,11 +1944,7 @@ confetti_locs:
 
 confettiLocCount equ 18
 confettiStartLoc equ vRam + (lcdWidth * 16) + 16 ; one tile down and one over
-#if SPASM
 confettiTimerEnd equ 6 * 4
-#else
-confettiTimerEnd equ 6 * 2
-#endif
 
 startLoc equ $0409
 
@@ -1809,10 +1962,35 @@ bottomRightRoomLeftChestLoc equ tiles + 107
 bottomRightRoomRightChestLoc equ tiles + 108
 normalEnemyLoc equ tiles + 64
 
+loc_id_to_pos:
+  ; contains y,x tile position of each location id, starting at 1
+  .db 1, 3
+  .db 5, 1
+  .db 1, 9
+  .db 1, 7
+  .db 8, 9
+  .db 9, 9
+  .db $ff, $ff
+  .db $ff, $ff
+  .db $ff, $ff
+  .db 9, 5
+
 #if SPASM
 #include "includes/apq_graphics.inc"
 #include "includes/apq_placements.inc"
 #else
 #include "../includes/apq_graphics.inc"
 #include "../includes/apq_placements.inc"
+
+readHardModeByte equ $b0
+readHammerByte equ $b1
+readExtraChestByte equ $b2
+readSpriteByte equ $b3
+readLocByteStart equ $c0
+readItemByte equ $d0
+sendGoalVal equ $42e0
+
+  .extern _wait_for_handshake
+  .extern _try_read_pair
+  .extern _try_write_pair
 #endif

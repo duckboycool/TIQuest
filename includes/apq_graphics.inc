@@ -1404,3 +1404,5 @@ confetti_pop6_tile:
   .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
   .db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $0d, $ff, $ff
   .db $ff, $ff, $ff, $ff, $0e, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+
+mathTrapId equ 99 ; no tile, uses confetti cannon
