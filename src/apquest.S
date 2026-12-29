@@ -108,14 +108,37 @@ extra_chest_zero:
   ; set location icons
   ld   b,readLocByteStart
   ld   hl,item_placements
+  ld   de,index_to_loc_offset
 loc_icon_loop:
   push hl
+  push de
   call get_from_serial
+  pop  de
+
+  cp   a,locCompleteVal
+  jr   z,clear_loc_tile
+
   pop  hl
   ld   (hl),a
+  jr   location_handled
 
-  inc  hl
+clear_loc_tile:
+  ld   a,(de)
+
+  push bc
+  ld   hl,0
+  ld   l,a
+  ld   bc,tiles
+  add  hl,bc
+  ld   (hl),grassId
+
+  pop  bc
+  pop  hl
+
+location_handled:
   inc  b
+  inc  hl
+  inc  de
   ld   a,readLocByteStart + 7
   cp   a,b
   jr   nz,loc_icon_loop
@@ -1961,13 +1984,30 @@ doorPos equ $0903
 bossLoc equ tiles + 20
 crackedLoc equ tiles + 38
 
-topLeftChestLoc equ tiles + 34
-topMiddleChestLoc equ tiles + 16
-bottomLeftChestLoc equ tiles + 100
-bottomLeftExtraChestLoc equ tiles + 78
-bottomRightRoomLeftChestLoc equ tiles + 107
-bottomRightRoomRightChestLoc equ tiles + 108
-normalEnemyLoc equ tiles + 64
+topLeftChestOffset equ 34
+topLeftChestLoc equ tiles + topLeftChestOffset
+topMiddleChestOffset equ 16
+topMiddleChestLoc equ tiles + topMiddleChestOffset
+bottomLeftChestOffset equ 100
+bottomLeftChestLoc equ tiles + bottomLeftChestOffset
+bottomLeftExtraChestOffset equ 78
+bottomLeftExtraChestLoc equ tiles + bottomLeftChestOffset
+bottomRightRoomLeftChestOffset equ 107
+bottomRightRoomLeftChestLoc equ tiles + bottomRightRoomLeftChestOffset
+bottomRightRoomRightChestOffset equ 108
+bottomRightRoomRightChestLoc equ tiles + bottomRightRoomRightChestOffset
+normalEnemyOffset equ 64
+normalEnemyLoc equ tiles + normalEnemyOffset
+
+index_to_loc_offset:
+  ; mapping from internal index for location to tile offset
+  .db bottomLeftChestOffset
+  .db bottomRightRoomLeftChestOffset
+  .db bottomRightRoomRightChestOffset
+  .db topLeftChestOffset
+  .db normalEnemyOffset
+  .db topMiddleChestOffset
+  .db bottomLeftExtraChestOffset
 
 loc_id_to_pos:
   ; contains y,x tile position of each location id, starting at 1
@@ -1996,6 +2036,7 @@ readConfettiExplosivenessByte equ $b3
 readSpriteByte equ $b4
 readLocByteStart equ $c0
 readItemByte equ $d0
+locCompleteVal equ $fe
 sendGoalVal equ $42e0
 
   .extern _wait_for_handshake
