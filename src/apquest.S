@@ -369,6 +369,10 @@ delay_loop:
   push hl
   push bc
 #else
+  ld   a,(randomized)
+  cp   a,2
+  jr   nz,skip_io_attempts
+
   ; check if connection has been lost
   ld   a,(_has_srl_device)
   or   a,a
@@ -386,6 +390,12 @@ delay_loop:
   cp   a,readItemByte
   ld   a,l
   call z,collect_item ; item recognized
+  jr   attempt_done
+
+skip_io_attempts:
+  push hl
+  push bc
+attempt_done:
 #endif
 
   call draw_confetti_pop
