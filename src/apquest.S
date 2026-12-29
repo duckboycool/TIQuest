@@ -1010,10 +1010,15 @@ not_hammer:
   jr   nz,not_health
 
   ld   hl,hearts
+  ld   a,(hl)
+  cp   a,63
+  jr   nc,hearts_cap
+
   inc  (hl)
   ld   hl,player_hp
   inc  (hl)
   inc  (hl)
+hearts_cap:
   jr   item_exit
 
 not_health:
