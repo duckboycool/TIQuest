@@ -97,6 +97,10 @@ _asm_main:
   ld   (bottomLeftExtraChestLoc),a
 
 extra_chest_zero:
+  ld   b,readConfettiExplosivenessByte
+  call get_from_serial
+  ld   (confetti_explosiveness),a
+
   ld   b,readSpriteByte
   call get_from_serial
   ld   (player_sprite),a
@@ -1985,7 +1989,8 @@ loc_id_to_pos:
 readHardModeByte equ $b0
 readHammerByte equ $b1
 readExtraChestByte equ $b2
-readSpriteByte equ $b3
+readConfettiExplosivenessByte equ $b3
+readSpriteByte equ $b4
 readLocByteStart equ $c0
 readItemByte equ $d0
 sendGoalVal equ $42e0
