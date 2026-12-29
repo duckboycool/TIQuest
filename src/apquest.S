@@ -376,7 +376,7 @@ delay_loop:
   jr   nz,no_confetti
   ld   a,(confetti_cannons)
   or   a,a
-  jr   z,no_confetti
+  jr   z,input_loop
 
   push hl
   push bc
@@ -388,7 +388,7 @@ delay_loop:
   ld   (confetti_count),a
   pop  bc
   pop  hl
-  jr   no_interact
+  jr   input_loop
 
 no_confetti:
   cp   a,skMode
@@ -1354,8 +1354,7 @@ not_button:
   ld   a,(randomized)
   cp   a,2
   ld   a,b
-  call nz,collect_item
-  jr   nz,end_send_loc
+  jr   nz,local_item
 
   push hl
   push de
@@ -1373,6 +1372,10 @@ not_button:
   or   a,a
   jr   nz,end_send_loc
   ld   (hl),symbolWrongId ; best error handling
+  jr   end_send_loc
+
+local_item:
+  call collect_item
 end_send_loc:
 #endif
   ld   a,(math_operation) ; don't draw grass over tile if entering math trap
