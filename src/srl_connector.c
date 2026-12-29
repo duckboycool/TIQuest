@@ -96,6 +96,12 @@ extern unsigned short try_read_pair(void) {
     if (has_srl_device) {
         unsigned char in_buf[2];
         size_t bytes_read = srl_Read(&srl, in_buf, 2);
+        if (bytes_read < 0) {
+            // Hit error reading
+            srl_Close(&srl);
+            has_srl_device = false;
+            return 0;
+        }
         if (bytes_read == 2) {
             return 256 * in_buf[0] + in_buf[1];
         }
@@ -112,6 +118,9 @@ extern bool try_write_pair(short val) {
         if (bytes_written == 2) {
             return true;
         }
+        // Failed to write both bytes, presumably a disconnect?
+        srl_Close(&srl);
+        has_srl_device = false;
     }
 
     return false;

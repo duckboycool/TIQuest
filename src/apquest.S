@@ -365,10 +365,22 @@ delay_loop:
   ld   e,$ff
   jr   nz,delay_loop
 
+#if SPASM
   push hl
   push bc
-#if SPASM
 #else
+  ; check if connection has been lost
+  ld   a,(_has_srl_device)
+  or   a,a
+  jp   z,exit
+  push hl
+  push bc
+  ; do write to test for working connection
+  ld   h,heartbeatByte
+  push hl
+  call _try_write_pair
+  pop  hl
+
   call _try_read_pair
   ld   a,h
   cp   a,readItemByte
@@ -392,7 +404,7 @@ delay_loop:
   jr   nz,math_trap_input
 
   cp   a,skEnter
-  jr   z,reset
+  jp   z,reset
 
   ; check if confetti cannon used
   cp   a,skPrgm ; c key
@@ -1991,7 +2003,7 @@ topMiddleChestLoc equ tiles + topMiddleChestOffset
 bottomLeftChestOffset equ 100
 bottomLeftChestLoc equ tiles + bottomLeftChestOffset
 bottomLeftExtraChestOffset equ 78
-bottomLeftExtraChestLoc equ tiles + bottomLeftChestOffset
+bottomLeftExtraChestLoc equ tiles + bottomLeftExtraChestOffset
 bottomRightRoomLeftChestOffset equ 107
 bottomRightRoomLeftChestLoc equ tiles + bottomRightRoomLeftChestOffset
 bottomRightRoomRightChestOffset equ 108
@@ -2036,10 +2048,12 @@ readConfettiExplosivenessByte equ $b3
 readSpriteByte equ $b4
 readLocByteStart equ $c0
 readItemByte equ $d0
+heartbeatByte equ $f0
 locCompleteVal equ $fe
 sendGoalVal equ $42e0
 
   .extern _wait_for_handshake
   .extern _try_read_pair
   .extern _try_write_pair
+  .extern _has_srl_device
 #endif
