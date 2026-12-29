@@ -219,7 +219,7 @@ selected_tens:
   ld   l,a
   mlt  hl
   ld   b,10
-  call random
+  call randint
   ld   bc,0
   ld   c,a
   add  hl,bc
