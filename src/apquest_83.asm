@@ -3,13 +3,30 @@
  .org userMem-2
  .db t2ByteTok,tasmCmp
 
+  ; load/check for spots AppVar
+check_var:
+  ld   hl,spots_var
+  bcall(_Mov9ToOP1)
+  bcall(_ChkFindSym)
+  jr   c,no_spots
+
+  ld   a,b
+  or   a,a
+  jr   z,spots_ready
+  bcall(_Arc_Unarc)
+  jr   check_var
+
+spots_ready:
+  inc  de
+  inc  de
+  ld   (placements_start),de
+
   ; option selection menus
   ld   hl,randomization_options
   call selection_menu
-  or   a,a
-  ret  nz ; TODO
   ld   (randomized),a
 
+no_spots:
   ld   hl,hard_mode_options
   call selection_menu
   or   a,a
@@ -61,6 +78,112 @@ options_complete:
   ld   a,(randomized)
   or   a,a
   jp   z,end_randomize ; skip randomization if placements set to default
+
+  ld   a,(extra_chest)
+  or   a,a
+  jr   z,not_extra_chest
+
+  ; get random value (from tens, then ones) in range of total possible placement count (chest + hammer disabled)
+  ld   b,numPlacementsTens
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_tens
+
+  ; get random value in range of possible with hammer enabled count
+  ld   b,numHammerPlacementsTens
+
+selected_tens:
+  call randint
+  ld   h,0
+  ld   l,a
+  add  hl,hl
+  push hl
+  add  hl,hl
+  add  hl,hl
+  pop  bc
+  add  hl,bc
+
+  ld   b,10
+  call randint
+  ld   bc,0
+  ld   c,a
+  add  hl,bc
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_index
+
+  ; add offset for number of placements not possible with hammer to ones past numNoChestHammerPlacements 
+  ld   a,h
+  or   a,a
+  jr   nz,add_hammer_offset ; h above 1, so count is above cutoff
+  ld   a,l
+  cp   a,numNoChestHammerPlacements
+  jr   nc,add_hammer_offset ; l above cutoff
+
+  jr   selected_index
+
+add_hammer_offset:
+  ld   bc,0
+  ld   c,numNoChestPlacements - numNoChestHammerPlacements
+  add  hl,bc
+  jr   selected_index
+
+not_extra_chest:
+  ; get random value in range of total number with no hammer or extra chest
+  ld   b,numNoChestPlacements
+
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   z,selected_no_chest
+
+  ; get random value in range of number possible with hammer and no extra chest
+  ld   b,numNoChestHammerPlacements
+
+selected_no_chest:
+  call randint
+  ld   hl,0
+  ld   l,a
+
+selected_index:
+  ; multiply by 7
+  push hl
+  add  hl,hl
+  add  hl,hl
+  pop  bc
+  add  hl,bc
+  add  hl,bc
+  add  hl,bc
+
+  ld   bc,(placements_start)
+  add  hl,bc
+
+  ; set placements
+  ld   de,item_placements
+  ld   bc,7
+  ldir
+
+  ; replace hammer with confetti cannon if it's disabled
+  ld   a,(keep_hammer)
+  or   a,a
+  jr   nz,end_randomize
+
+  ld   c,7
+  ld   hl,item_placements
+test_hammer_loop:
+  ld   a,(hl)
+  cp   a,hammerId
+  jr   z,found_hammer
+
+  inc  hl
+  dec  c
+  jr   nz,test_hammer_loop
+
+  jr   end_randomize
+
+found_hammer:
+  ld   (hl),confettiId
 
 end_randomize:
   ; disable normal operation
@@ -1547,6 +1670,8 @@ confetti_count: .db 0
 confetti_timer: .db 0
 confettiExplosiveness equ 5
 
+placements_start: .db 0, 0
+
 randomization_options:
   .db 2 ; option count
   .db "Game Type", 0 ; title
@@ -1617,3 +1742,10 @@ bottomRightRoomRightChestLoc equ tiles + 75
 normalEnemyLoc equ tiles + 53
 
 #include "includes/apq_graphics_83.inc"
+
+spots_var: .db AppVarObj,"SPOTS83",0
+; placement equates
+numPlacementsTens equ 216
+numHammerPlacementsTens equ 168
+numNoChestPlacements equ 240
+numNoChestHammerPlacements equ 144

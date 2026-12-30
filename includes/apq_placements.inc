@@ -1,3 +1,18 @@
+#if SPASM
+#if confettiId
+#else
+#define equ .equ
+
+; a bit silly to duplicate these here, but hey
+keyId equ 35
+swordId equ 36
+shieldId equ 37
+hammerId equ 38
+fullHeartId equ 39
+confettiId equ 40
+#endif
+#endif
+
 valid_placements:
  .db keyId      , shieldId   , fullHeartId, swordId    , fullHeartId, hammerId   , confettiId 
  .db keyId      , shieldId   , fullHeartId, swordId    , hammerId   , fullHeartId, confettiId 
