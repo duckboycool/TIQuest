@@ -66,16 +66,8 @@ end_randomize:
   ; disable normal operation
   bcall(_RunIndicOff)
   bcall(_ClrLCDFull)
+  bcall(_GrBufClr)
   di
-  ld   de,768
-  ld   hl,plotSScreen
-buf_clear:
-  ld   (hl),0
-  inc  hl
-  dec  e
-  jr   nz,buf_clear
-  dec  d
-  jr   nz,buf_clear
 
 reset:
   ; restore enemy and boss if alive
@@ -109,11 +101,20 @@ restore_done:
   call draw_player
 
 input_loop:
+  ; helps make confetti cannon timing more consistent, doesn't seem to actually interrupt input
+  ld   de,6000
+delay_loop:
+  dec  e
+  jr   nz,delay_loop
+  dec  d
+  ld   e,$ff
+  jr   nz,delay_loop
+
   push hl
   push bc
-  ;call draw_confetti_pop
+  call draw_confetti_pop
   push af
-  bcall(_GrBufCpy)
+  call safe_copy
   pop  af
   pop  bc
 
@@ -197,7 +198,7 @@ end_interact:
 
 no_interact:
   call try_movement
-  jr   input_loop
+  jp   input_loop
 
 exit:
   bcall(_ClrLCD)
@@ -1157,6 +1158,8 @@ outside_boss:
   add  hl,de
   ex   de,hl
 
+draw_sprite_at:
+  ; alt entry point skipping position calculation, should be put in de instead
   ld   h,0
   ld   l,b
   ; each tile is 8 bytes, mult id by 8
@@ -1237,6 +1240,36 @@ get_tile:
   ret
 
 draw_confetti_pop:
+  ; draws current confetti sprite if present and increments timer
+  ld   a,(confetti_count)
+  or   a,a
+  ret  z
+
+  ld   de,confettiLoc
+
+  ld   a,(confetti_timer)
+  cp   a,confettiTimerEnd
+  jr   z,next_confetti
+  ret  nc
+
+  srl  a
+  srl  a
+
+  add  a,confettiPop1Id
+  ld   b,a
+  call draw_sprite_at
+  ld   hl,confetti_timer
+  inc  (hl)
+  ret
+
+next_confetti:
+  ld   b,blankId
+  call draw_sprite_at
+  ld   hl,confetti_timer
+  ld   (hl),0
+  ld   hl,confetti_count
+  dec  (hl)
+
   ret
 
 draw_tile:
@@ -1427,6 +1460,40 @@ divmod_loop:
   add  a,b
   ret
 
+safe_copy:
+  ; from https://wikiti.brandonw.net/index.php/Z80_Routines:Graphic:Fastcopy#Safe_Copy
+  ld   hl,plotSScreen
+  ld   c,$10
+  ld   a,$80
+setrow:
+  in   f,(c)
+  jp   m,setrow
+  out  ($10),a
+  ld   de,12
+  ld   a,$20
+col:
+  in   f,(c)
+  jp   m,col
+  out  ($10),a
+  push af
+  ld   b,64
+row:
+ ld    a,(hl)
+rowwait:
+  in   f,(c)
+  jp   m,rowwait
+  out  ($11),a
+  add  hl,de
+  djnz row
+  pop  af
+  dec  h
+  dec  h
+  dec  h
+  inc  hl
+  inc  a
+  cp   $2c
+  jp   nz,col
+  ret
 
 randomized: .db 0
 keep_hammer: .db 0
@@ -1529,6 +1596,9 @@ mathVal1Loc equ $0205
 mathVal2Loc equ $0705
 mathInputLoc equ $0506
 mathErrorLoc equ $0806
+
+confettiLoc equ plotSScreen + (96 * 3) + 11
+confettiTimerEnd equ 24
 
 startLoc equ $0407
 

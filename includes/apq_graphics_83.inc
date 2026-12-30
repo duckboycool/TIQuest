@@ -728,4 +728,70 @@ blank_tile:
   .db %00000000
   .db %00000000
 
+confettiPop1Id equ 66
+confetti_pop1_tile:
+  .db %00000000
+  .db %00000000
+  .db %00001000
+  .db %00000100
+  .db %00010000
+  .db %00000000
+  .db %00000000
+  .db %00000000
+
+confettiPop2Id equ 67
+confetti_pop2_tile:
+  .db %00000000
+  .db %00001000
+  .db %00000010
+  .db %00010000
+  .db %00001100
+  .db %00100000
+  .db %00000000
+  .db %00000000
+
+confettiPop3Id equ 68
+confetti_pop3_tile:
+  .db %00001000
+  .db %00000001
+  .db %00100000
+  .db %00010100
+  .db %00010000
+  .db %00001010
+  .db %01000000
+  .db %00000000
+
+confettiPop4Id equ 69
+confetti_pop4_tile:
+  .db %00000000
+  .db %01000000
+  .db %00001010
+  .db %00100100
+  .db %00000100
+  .db %00100000
+  .db %00001001
+  .db %10000000
+
+confettiPop5Id equ 70
+confetti_pop5_tile:
+  .db %10000000
+  .db %00001001
+  .db %00000000
+  .db %01000010
+  .db %00000000
+  .db %00000010
+  .db %01000000
+  .db %00001000
+
+confettiPop6Id equ 71
+confetti_pop6_tile:
+  .db %00001000
+  .db %00000000
+  .db %10000000
+  .db %00000001
+  .db %00000000
+  .db %00000000
+  .db %10000001
+  .db %00000000
+
 mathTrapId equ 99 ; no tile, uses confetti cannon
